@@ -16,7 +16,7 @@ import {
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import { useEffect, useState } from 'react';
 import { app } from './firebase';
-import type { Photo, Comment, Reaction, PhotoReaction, CommentReaction } from './types';
+import type { Photo, Comment, PhotoReaction, CommentReaction } from './types';
 
 export const season = 'seasons/2026';
 export const db = getFirestore(app);
@@ -43,20 +43,9 @@ export async function identity() {
   return signingIn;
 }
 
-export interface Message {
-  id: string;
-  uid: string;
-  name: string;
-  message: string;
-  createdAt: string;
-  replyTo: string | null;
-}
-
 type Feeds = {
   photos: Photo;
-  messages: Message;
   comments: Comment;
-  reactions: Reaction;
   photoReactions: PhotoReaction;
   commentReactions: CommentReaction;
 };
@@ -68,7 +57,6 @@ export function records(name: keyof Feeds | 'devices') {
 export function useFeed<K extends keyof Feeds>(
   name: K,
   count = 0,
-  enabled = true,
   filter?: { field: string; ids: string[] },
 ) {
   type Row = Feeds[K];
@@ -78,7 +66,7 @@ export function useFeed<K extends keyof Feeds>(
   const field = filter?.field;
   const key = filter?.ids.join(',');
   useEffect(() => {
-    if (!enabled || key === '') return;
+    if (key === '') return;
     let active = true;
     const stops: Array<() => void> = [];
     const fail = (reason: unknown) => {
@@ -133,21 +121,17 @@ export function useFeed<K extends keyof Feeds>(
       active = false;
       stops.forEach((stop) => stop());
     };
-  }, [name, count, enabled, field, key]);
-  return { rows: enabled && key !== '' ? rows : [], loading, error };
+  }, [name, count, field, key]);
+  return { rows: key !== '' ? rows : [], loading, error };
 }
 
-export async function post(
-  name: 'messages' | 'comments',
-  data: {
-    name: string;
-    message?: string;
-    comment?: string;
-    photoId?: string;
-    replyTo: string | null;
-  },
-) {
-  await setDoc(doc(records(name)), {
+export async function postComment(data: {
+  name: string;
+  comment: string;
+  photoId: string;
+  replyTo: string | null;
+}) {
+  await setDoc(doc(records('comments')), {
     ...data,
     uid: await identity(),
     createdAt: serverTimestamp(),
@@ -155,7 +139,7 @@ export async function post(
 }
 
 export async function toggleReaction(
-  field: 'messageId' | 'commentId' | 'photoId',
+  field: 'commentId' | 'photoId',
   id: string,
   emoji: string,
   userName: string,
@@ -163,7 +147,6 @@ export async function toggleReaction(
   try {
     const uid = await identity();
     const name = {
-      messageId: 'reactions',
       commentId: 'commentReactions',
       photoId: 'photoReactions',
     } as const;

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import SightingImage from './SightingImage';
 import { Photo, Comment } from '@/lib/types';
-import { isMine, post, toggleReaction, useFeed } from '@/lib/season';
+import { isMine, postComment, toggleReaction, useFeed } from '@/lib/season';
 
 interface PhotoGalleryProps {
   photos: Photo[];
@@ -17,7 +17,6 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   const [submitting, setSubmitting] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState<string | null>(null);
   const [showReactionDetailsModal, setShowReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
-  const [userName, setUserName] = useState('');
   const [showCommentReactionPicker, setShowCommentReactionPicker] = useState<string | null>(null);
   const [showCommentReactionDetailsModal, setShowCommentReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
   const [replyingToComment, setReplyingToComment] = useState<Comment | null>(null);
@@ -51,8 +50,8 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
 
 
   const visible = {field: 'photoId', ids: photos.map(p => p.id)};
-  const {rows: allComments, loading: commentsLoading, error} = useFeed('comments', 0, true, visible);
-  const {rows: reactions, error: photoError} = useFeed('photoReactions', 0, true, visible);
+  const {rows: allComments, loading: commentsLoading, error} = useFeed('comments', 0, visible);
+  const {rows: reactions, error: photoError} = useFeed('photoReactions', 0, visible);
   const commentCounts: Record<string, number> = {};
   for (const row of allComments) commentCounts[row.photoId] = (commentCounts[row.photoId] ?? 0) + 1;
   const thread = allComments.filter(row => row.photoId === selectedPhoto?.id);
@@ -60,7 +59,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   const comments = thread.map(row => ({
     ...row, replyToComment: row.replyTo ? byId.get(row.replyTo) : null
   }));
-  const {rows: commentReactions, error: commentError} = useFeed('commentReactions', 0, true,
+  const {rows: commentReactions, error: commentError} = useFeed('commentReactions', 0,
     {field: 'commentId', ids: thread.map(row => row.id)});
   // Load saved commenter name from localStorage when a photo is selected
   useEffect(() => {
@@ -72,22 +71,21 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
     }
   }, [selectedPhoto]);
 
-  // Load userName from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedUserName = localStorage.getItem('peppermint-chat-name');
-      if (savedUserName) {
-        setUserName(savedUserName);
-      }
-    }
-  }, []);
+  const reactionName = () => {
+    const saved = localStorage.getItem('peppermint-reaction-name') || localStorage.getItem('peppermint-commenter-name');
+    if (saved) return saved;
+    const name = prompt('Please enter your name to react:')?.trim();
+    if (name) localStorage.setItem('peppermint-reaction-name', name);
+    return name;
+  };
+
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPhoto || !commentName.trim() || !commentText.trim()) return;
 
     setSubmitting(true);
     try {
-      await post('comments', {photoId: selectedPhoto.id, name: commentName.trim(),
+      await postComment({photoId: selectedPhoto.id, name: commentName.trim(),
         comment: commentText.trim(), replyTo: replyingToComment?.id ?? null});
       localStorage.setItem('peppermint-commenter-name', commentName.trim());
       setCommentText('');
@@ -100,17 +98,8 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   };
 
   const handleAddReaction = async (photoId: string, emoji: string) => {
-    let currentUserName = userName;
-
-    if (!currentUserName) {
-      const name = prompt('Please enter your name to react:');
-      if (!name || !name.trim()) return;
-      currentUserName = name.trim();
-      setUserName(currentUserName);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('peppermint-chat-name', currentUserName);
-      }
-    }
+    const currentUserName = reactionName();
+    if (!currentUserName) return;
     await toggleReaction('photoId', photoId, emoji, currentUserName);
     setShowReactionPicker(null);
   };
@@ -131,17 +120,8 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   };
 
   const handleAddCommentReaction = async (commentId: string, emoji: string) => {
-    let currentUserName = userName;
-
-    if (!currentUserName) {
-      const name = prompt('Please enter your name to react:');
-      if (!name || !name.trim()) return;
-      currentUserName = name.trim();
-      setUserName(currentUserName);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('peppermint-chat-name', currentUserName);
-      }
-    }
+    const currentUserName = reactionName();
+    if (!currentUserName) return;
     await toggleReaction('commentId', commentId, emoji, currentUserName);
     setShowCommentReactionPicker(null);
   };

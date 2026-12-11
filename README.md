@@ -1,6 +1,6 @@
 # Peppermint Tracker
 
-Next.js hosts the gallery, journey, leaderboard, rules and chat. The app uses the
+Next.js hosts the gallery, timeline, leaderboard and rules. The app uses the
 existing Firebase web project `peppermintpals` and starts with an empty
 `seasons/2026` namespace. No Supabase import or deletion is needed.
 
@@ -38,7 +38,7 @@ connects to the real project, including from preview deployments.
 Run `npm run lint`, `npm run build` and `node --test functions/notifications.test.js`.
 The notification tests mock the Admin SDK. For a smoke test, use two browser
 profiles. Upload a photo, confirm its thumbnail and full view, add a comment
-and reply, toggle a reaction, and verify a chat message arrives in the other
+and reply, toggle a reaction, and verify the comment appears in the other
 profile. Verify that a steal appears on the map and leaderboard.
 
 ## Before switching traffic
@@ -50,7 +50,7 @@ profile. Verify that a steal appears on the map and leaderboard.
    Publishing replaces the active rules for those services. These files deny
    access outside the specified season. Merge policies first if the project
    contains other apps. Anonymous sign-in lets any visitor join. Participants
-   can read photos, addresses, coordinates and chat. Shared download URLs can
+   can read photos, addresses, coordinates and comments. Shared download URLs can
    grant access to the corresponding images. For a private game add membership
    checks before collecting addresses. Consider App Check and rate limits.
 3. With an authorized Firebase CLI account run
@@ -62,7 +62,7 @@ profile. Verify that a steal appears on the map and leaderboard.
 
 4. Confirm rules reject unauthenticated access, token reads and cross-user
    deletes. Verify real photo upload and push delivery on two consenting
-   devices before promoting the Vercel branch. Photo and chat events notify
+   devices before promoting the Vercel branch. New sightings notify
    other registered devices. Do not test with real neighbors subscribed.
 5. After cutover retire unused Supabase settings in Vercel and cloud tasks
    once rollback is no longer needed. Existing history stays in Supabase.

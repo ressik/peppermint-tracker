@@ -38,15 +38,6 @@ export interface Comment {
   } | null;
 }
 
-export interface Reaction {
-  id: string;
-  uid: string;
-  messageId: string;
-  userName: string;
-  emoji: string;
-  createdAt: string;
-}
-
 export interface PhotoReaction {
   id: string;
   uid: string;

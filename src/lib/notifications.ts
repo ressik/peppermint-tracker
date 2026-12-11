@@ -3,9 +3,9 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { getFCMToken, onMessageListener } from './firebase';
 import { emulate, identity, records } from './season';
 
-export function useNotifications(enabled = true) {
+export function useNotifications() {
   useEffect(() => {
-    if (!enabled || emulate || !('Notification' in window)) return;
+    if (emulate || !('Notification' in window)) return;
     let active = true;
     let stop: (() => void) | undefined;
     async function start() {
@@ -33,5 +33,5 @@ export function useNotifications(enabled = true) {
       active = false;
       stop?.();
     };
-  }, [enabled]);
+  }, []);
 }
