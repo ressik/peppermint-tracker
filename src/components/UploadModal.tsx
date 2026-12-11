@@ -155,7 +155,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 required
-                className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/70 focus:outline-hidden! focus:border-[#ffd700]"
+                className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/70 focus:outline-hidden focus:border-[#ffd700]"
                 placeholder="123 Main St"
               />
               <p className="text-xs text-white/70 mt-1">West Jordan, UT 84081</p>
@@ -202,7 +202,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
               maxLength={2048}
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden! focus:border-[#ffd700]"
+              className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700]"
               placeholder="Paste a video link"
             />
             <p className="text-xs text-white/70 mt-1">Share a photo, a video link, or both.</p>
@@ -221,7 +221,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
               value={uploaderName}
               onChange={(e) => setUploaderName(e.target.value)}
               required
-              className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden! focus:border-[#ffd700]"
+              className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700]"
               placeholder="Family last name"
             />
           </div>
@@ -237,7 +237,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               rows={2}
-              className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden! focus:border-[#ffd700] resize-none"
+              className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700] resize-none"
               placeholder={isSteal ? 'How did you pull off the heist?' : 'What happened?'}
             />
           </div>

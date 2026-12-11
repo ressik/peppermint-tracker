@@ -26,9 +26,11 @@ a {
     color 0.18s,
     transform 0.18s;
 }
-:focus-visible {
-  outline: 3px solid #fcd991;
-  outline-offset: 4px;
+@layer base {
+  :focus-visible {
+    outline: 3px solid #fcd991;
+    outline-offset: 4px;
+  }
 }
 .wrap {
   width: min(1120px, 88%);

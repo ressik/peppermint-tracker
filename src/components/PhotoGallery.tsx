@@ -523,7 +523,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
                     placeholder="Your name"
                     maxLength={80} value={commentName}
                     onChange={(e) => setCommentName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
+                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700]"
                     required
                   />
                   <textarea
@@ -531,7 +531,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
                     maxLength={2000} value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                     rows={2}
-                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-none focus:border-[#ffd700] resize-none"
+                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700] resize-none"
                     required
                   />
                   <button
