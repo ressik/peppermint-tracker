@@ -1,27 +1,23 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { Photo, Comment, PhotoReaction, CommentReaction } from '@/lib/types';
-import { supabase } from '@/lib/supabase';
+import SightingImage from './SightingImage';
+import { Photo, Comment } from '@/lib/types';
+import { isMine, post, toggleReaction, useFeed } from '@/lib/season';
 
 interface PhotoGalleryProps {
   photos: Photo[];
+  compact: boolean;
 }
 
-export default function PhotoGallery({ photos }: PhotoGalleryProps) {
+export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
-  const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentName, setCommentName] = useState('');
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [reactions, setReactions] = useState<PhotoReaction[]>([]);
   const [showReactionPicker, setShowReactionPicker] = useState<string | null>(null);
   const [showReactionDetailsModal, setShowReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
   const [userName, setUserName] = useState('');
-  const [commentReactions, setCommentReactions] = useState<CommentReaction[]>([]);
   const [showCommentReactionPicker, setShowCommentReactionPicker] = useState<string | null>(null);
   const [showCommentReactionDetailsModal, setShowCommentReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
   const [replyingToComment, setReplyingToComment] = useState<Comment | null>(null);
@@ -53,20 +49,19 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
     });
   };
 
-  // Fetch comment counts for all photos on mount
-  useEffect(() => {
-    fetchCommentCounts();
-  }, [photos]);
 
-  // Fetch comments when a photo is selected
-  useEffect(() => {
-    if (selectedPhoto) {
-      fetchComments(selectedPhoto.id);
-    } else {
-      setComments([]);
-    }
-  }, [selectedPhoto]);
-
+  const visible = {field: 'photoId', ids: photos.map(p => p.id)};
+  const {rows: allComments, loading: commentsLoading, error} = useFeed('comments', 0, true, visible);
+  const {rows: reactions, error: photoError} = useFeed('photoReactions', 0, true, visible);
+  const commentCounts: Record<string, number> = {};
+  for (const row of allComments) commentCounts[row.photoId] = (commentCounts[row.photoId] ?? 0) + 1;
+  const thread = allComments.filter(row => row.photoId === selectedPhoto?.id);
+  const byId = new Map(thread.map(row => [row.id, row]));
+  const comments = thread.map(row => ({
+    ...row, replyToComment: row.replyTo ? byId.get(row.replyTo) : null
+  }));
+  const {rows: commentReactions, error: commentError} = useFeed('commentReactions', 0, true,
+    {field: 'commentId', ids: thread.map(row => row.id)});
   // Load saved commenter name from localStorage when a photo is selected
   useEffect(() => {
     if (selectedPhoto && typeof window !== 'undefined') {
@@ -86,147 +81,22 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
       }
     }
   }, []);
-
-  // Fetch reactions for all photos
-  useEffect(() => {
-    if (photos.length > 0) {
-      fetchReactions();
-      const cleanup = subscribeToReactions();
-      return cleanup;
-    }
-  }, [photos]);
-
-  // Fetch comment reactions
-  useEffect(() => {
-    if (comments.length > 0) {
-      fetchCommentReactions();
-      const cleanup = subscribeToCommentReactions();
-      return cleanup;
-    }
-  }, [comments]);
-
-  const fetchCommentCounts = async () => {
-    if (photos.length === 0) return;
-
-    const { data, error } = await supabase
-      .from('comments')
-      .select('photo_id');
-
-    if (error) {
-      console.error('Error fetching comment counts:', error);
-      return;
-    }
-
-    const counts: Record<string, number> = {};
-    data.forEach((row) => {
-      counts[row.photo_id] = (counts[row.photo_id] || 0) + 1;
-    });
-    setCommentCounts(counts);
-  };
-
-  const fetchComments = async (photoId: string) => {
-    setCommentsLoading(true);
-    const { data, error } = await supabase
-      .from('comments')
-      .select('*')
-      .eq('photo_id', photoId)
-      .order('created_at', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching comments:', error);
-    } else {
-      // Create a map of comments for easy lookup
-      const commentsMap = new Map(data.map((c) => [c.id, c]));
-
-      setComments(
-        data.map((c) => ({
-          id: c.id,
-          photoId: c.photo_id,
-          name: c.name,
-          comment: c.comment,
-          createdAt: c.created_at,
-          replyTo: c.reply_to,
-          replyToComment: c.reply_to && commentsMap.get(c.reply_to)
-            ? {
-                name: commentsMap.get(c.reply_to).name,
-                comment: commentsMap.get(c.reply_to).comment,
-              }
-            : null,
-        }))
-      );
-    }
-    setCommentsLoading(false);
-  };
-
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPhoto || !commentName.trim() || !commentText.trim()) return;
 
     setSubmitting(true);
-    const { error } = await supabase.from('comments').insert({
-      photo_id: selectedPhoto.id,
-      name: commentName.trim(),
-      comment: commentText.trim(),
-      reply_to: replyingToComment?.id || null,
-    });
-
-    if (error) {
-      console.error('Error submitting comment:', error);
-    } else {
-      // Save commenter name to localStorage for next time
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('peppermint-commenter-name', commentName.trim());
-      }
-
-      setCommentName('');
+    try {
+      await post('comments', {photoId: selectedPhoto.id, name: commentName.trim(),
+        comment: commentText.trim(), replyTo: replyingToComment?.id ?? null});
+      localStorage.setItem('peppermint-commenter-name', commentName.trim());
       setCommentText('');
       setReplyingToComment(null);
-      fetchComments(selectedPhoto.id);
-      fetchCommentCounts();
+    } catch {
+      alert('Could not post your comment. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
-  };
-
-  const fetchReactions = async () => {
-    const { data, error } = await supabase
-      .from('photo_reactions')
-      .select('*')
-      .order('created_at', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching reactions:', error);
-    } else {
-      setReactions(
-        data.map((r) => ({
-          id: r.id,
-          photoId: r.photo_id,
-          userName: r.user_name,
-          emoji: r.emoji,
-          createdAt: r.created_at,
-        }))
-      );
-    }
-  };
-
-  const subscribeToReactions = () => {
-    const channel = supabase
-      .channel('photo_reactions_channel')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'photo_reactions',
-        },
-        () => {
-          fetchReactions();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   };
 
   const handleAddReaction = async (photoId: string, emoji: string) => {
@@ -241,34 +111,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
         localStorage.setItem('peppermint-chat-name', currentUserName);
       }
     }
-
-    const existingReaction = reactions.find(
-      (r) => r.photoId === photoId && r.userName === currentUserName && r.emoji === emoji
-    );
-
-    if (existingReaction) {
-      // Remove reaction
-      const { error } = await supabase
-        .from('photo_reactions')
-        .delete()
-        .eq('id', existingReaction.id);
-
-      if (error) {
-        console.error('Error removing reaction:', error);
-      }
-    } else {
-      // Add reaction
-      const { error } = await supabase.from('photo_reactions').insert({
-        photo_id: photoId,
-        user_name: currentUserName,
-        emoji,
-      });
-
-      if (error) {
-        console.error('Error adding reaction:', error);
-      }
-    }
-
+    await toggleReaction('photoId', photoId, emoji, currentUserName);
     setShowReactionPicker(null);
   };
 
@@ -287,48 +130,6 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
     return summary;
   };
 
-  const fetchCommentReactions = async () => {
-    const { data, error } = await supabase
-      .from('comment_reactions')
-      .select('*')
-      .order('created_at', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching comment reactions:', error);
-    } else {
-      setCommentReactions(
-        data.map((r) => ({
-          id: r.id,
-          commentId: r.comment_id,
-          userName: r.user_name,
-          emoji: r.emoji,
-          createdAt: r.created_at,
-        }))
-      );
-    }
-  };
-
-  const subscribeToCommentReactions = () => {
-    const channel = supabase
-      .channel('comment_reactions_channel')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'comment_reactions',
-        },
-        () => {
-          fetchCommentReactions();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  };
-
   const handleAddCommentReaction = async (commentId: string, emoji: string) => {
     let currentUserName = userName;
 
@@ -341,34 +142,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
         localStorage.setItem('peppermint-chat-name', currentUserName);
       }
     }
-
-    const existingReaction = commentReactions.find(
-      (r) => r.commentId === commentId && r.userName === currentUserName && r.emoji === emoji
-    );
-
-    if (existingReaction) {
-      // Remove reaction
-      const { error } = await supabase
-        .from('comment_reactions')
-        .delete()
-        .eq('id', existingReaction.id);
-
-      if (error) {
-        console.error('Error removing comment reaction:', error);
-      }
-    } else {
-      // Add reaction
-      const { error } = await supabase.from('comment_reactions').insert({
-        comment_id: commentId,
-        user_name: currentUserName,
-        emoji,
-      });
-
-      if (error) {
-        console.error('Error adding comment reaction:', error);
-      }
-    }
-
+    await toggleReaction('commentId', commentId, emoji, currentUserName);
     setShowCommentReactionPicker(null);
   };
 
@@ -387,16 +161,6 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
     return summary;
   };
 
-  if (photos.length === 0) {
-    return (
-      <div className="text-center py-20">
-        <p className="text-white/60 text-sm">
-          No sightings yet
-        </p>
-      </div>
-    );
-  }
-
   // Find the current location (most recent steal)
   const steals = photos.filter((p) => p.isSteal);
   const currentLocation = steals.length > 0
@@ -407,7 +171,8 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {(error || photoError || commentError) && <p role="alert">Could not load some comments or reactions.</p>}
+      <div className={compact ? 'list-mode' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'}>
         {photos.map((photo) => {
           const isCurrent = currentLocation?.id === photo.id;
           return (
@@ -418,16 +183,13 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
                 ? 'card-christmas-current'
                 : 'card-christmas'
             }`}
+            tabIndex={0}
+            aria-label={'Sighting by ' + photo.uploaderName}
+            onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter') setSelectedPhoto(photo); }}
             onClick={() => setSelectedPhoto(photo)}
           >
             <div className="relative aspect-square overflow-hidden gallery-image-inner transition-transform duration-300 ease-in-out">
-              <Image
-                src={photo.url || '/penguin-placeholder.jpg'}
-                alt={`Peppermint stolen by ${photo.uploaderName}`}
-                fill
-                className="object-cover"
-                unoptimized
-              />
+              <SightingImage photo={photo} thumbnail />
               {photo.isSteal && (
                 <div className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center">
                   <svg
@@ -495,7 +257,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
                 </span>
                 <div className="flex items-center gap-1">
                   {Object.entries(getReactionSummary(photo.id)).map(([emoji, { count, users }]) => {
-                    const userReacted = users.includes(userName);
+                    const userReacted = reactions.some(r => r.photoId === photo.id && r.emoji === emoji && isMine(r));
                     return (
                       <div
                         key={emoji}
@@ -566,20 +328,14 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
       {selectedPhoto && (
         <div
           className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedPhoto(null)}
+          onClick={() => { setSelectedPhoto(null); setReplyingToComment(null); setCommentText(''); }}
         >
           <div
-            className="card-christmas max-w-3xl w-full max-h-[90vh] overflow-hidden"
+            className="card-christmas max-w-3xl w-full max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-video">
-              <Image
-                src={selectedPhoto.url || '/penguin-placeholder.jpg'}
-                alt={`Peppermint stolen by ${selectedPhoto.uploaderName}`}
-                fill
-                className="object-contain bg-black"
-                unoptimized
-              />
+              <SightingImage key={selectedPhoto.id} photo={selectedPhoto} />
               {selectedPhoto.videoUrl && (
                 <a
                   href={selectedPhoto.videoUrl}
@@ -615,7 +371,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
               <div className="mt-4 pt-4 border-t border-white/10">
                 <div className="flex items-center gap-2 flex-wrap">
                   {Object.entries(getReactionSummary(selectedPhoto.id)).map(([emoji, { count, users }]) => {
-                    const userReacted = users.includes(userName);
+                    const userReacted = reactions.some(r => r.photoId === selectedPhoto.id && r.emoji === emoji && isMine(r));
                     return (
                       <div
                         key={emoji}
@@ -739,7 +495,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
                           {hasCommentReactions && (
                             <div className="flex flex-wrap gap-1 mt-2">
                               {Object.entries(commentReactionSummary).map(([emoji, { count, users }]) => {
-                                const userReacted = users.includes(userName);
+                                const userReacted = commentReactions.some(r => r.commentId === c.id && r.emoji === emoji && isMine(r));
                                 return (
                                   <div
                                     key={emoji}
@@ -796,14 +552,14 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
                   <input
                     type="text"
                     placeholder="Your name"
-                    value={commentName}
+                    maxLength={80} value={commentName}
                     onChange={(e) => setCommentName(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
                     required
                   />
                   <textarea
                     placeholder={replyingToComment ? `Reply to ${replyingToComment.name}...` : "Leave a comment..."}
-                    value={commentText}
+                    maxLength={2000} value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                     rows={2}
                     className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-none focus:border-[#ffd700] resize-none"
@@ -820,7 +576,7 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
               </div>
 
               <button
-                onClick={() => setSelectedPhoto(null)}
+                onClick={() => { setSelectedPhoto(null); setReplyingToComment(null); setCommentText(''); }}
                 className="mt-4 px-4 py-2 text-sm text-white/80 border border-white/20 rounded-full hover:bg-white/10 transition-all"
               >
                 Close

@@ -1,191 +1,27 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import PhotoGallery from '@/components/PhotoGallery';
 import UploadModal from '@/components/UploadModal';
-import CountdownClock from '@/components/CountdownClock';
-import { Photo } from '@/lib/types';
-import { supabase } from '@/lib/supabase';
-import { getFCMToken, onMessageListener } from '@/lib/firebase';
+import { Camera, MapPinned, Snowflake, Images, LayoutGrid, Rows2, Plus } from 'lucide-react';
+import { useFeed } from '@/lib/season';
+import { savePhoto } from '@/lib/photos';
+import { useNotifications } from '@/lib/notifications';
 
 const PHOTOS_PER_PAGE = 10;
 
 export default function Home() {
-  const [photos, setPhotos] = useState<Photo[]>([]);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [displayedCount, setDisplayedCount] = useState(PHOTOS_PER_PAGE);
 
-  // Request FCM notification permission on mount
-  useEffect(() => {
-    let unsubscribe: (() => void) | undefined;
-
-    const initFCM = async () => {
-      try {
-        const token = await getFCMToken();
-        if (token) {
-          console.log('FCM token obtained:', token);
-          setNotificationsEnabled(true);
-
-          // Store token in localStorage for reference
-          localStorage.setItem('fcm-token', token);
-
-          // Save token to Supabase database
-          const userName = localStorage.getItem('peppermint-chat-name') || 'anonymous';
-          const { error } = await supabase
-            .from('fcm_tokens')
-            .upsert({
-              token: token,
-              user_name: userName,
-              device_info: navigator.userAgent,
-              updated_at: new Date().toISOString(),
-            }, {
-              onConflict: 'token',
-            });
-
-          if (error) {
-            console.error('Error saving FCM token to database:', error);
-          } else {
-            console.log('FCM token saved to database');
-          }
-        }
-
-        // Listen for foreground messages
-        unsubscribe = await onMessageListener((payload) => {
-          console.log('[Homepage] Foreground message received:', payload);
-          console.log('[Homepage] Document visible:', document.visibilityState, 'focused:', document.hasFocus());
-
-          // Only show notification if this tab is visible and focused
-          // This prevents multiple tabs from showing duplicate notifications
-          if (document.visibilityState === 'visible' && document.hasFocus()) {
-            if (Notification.permission === 'granted') {
-              const title = payload.notification?.title || 'Peppermint Tracker';
-              const options = {
-                body: payload.notification?.body || 'New update!',
-                icon: '/icon-192.png',
-                badge: '/icon-96.png',
-              };
-              console.log('[Homepage] Showing foreground notification:', title);
-              new Notification(title, options);
-            }
-          } else {
-            console.log('[Homepage] Tab not visible/focused, skipping foreground notification (service worker will handle it)');
-          }
-
-          // Vibrate
-          if ('vibrate' in navigator) {
-            navigator.vibrate(200);
-          }
-        });
-      } catch (error) {
-        console.error('Error initializing FCM:', error);
-      }
-    };
-
-    initFCM();
-
-    return () => {
-      if (unsubscribe) {
-        unsubscribe();
-      }
-    };
-  }, []);
-
-  // Fetch photos from Supabase and subscribe to new uploads
-  useEffect(() => {
-    fetchPhotos();
-
-    // Subscribe to new photo uploads
-    const channel = supabase
-      .channel('photos')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'photos',
-        },
-        (payload) => {
-          const newPhoto: Photo = {
-            id: payload.new.id,
-            url: payload.new.url,
-            uploaderName: payload.new.uploader_name,
-            caption: payload.new.caption,
-            videoUrl: payload.new.video_url,
-            createdAt: payload.new.created_at,
-            address: payload.new.address,
-            latitude: payload.new.latitude,
-            longitude: payload.new.longitude,
-            isSteal: payload.new.is_steal,
-          };
-
-          console.log('New photo uploaded:', newPhoto);
-
-          // Add to photos list
-          setPhotos((prev) => [newPhoto, ...prev]);
-
-          // Vibrate on mobile
-          if ('vibrate' in navigator) {
-            navigator.vibrate(200);
-          }
-
-          // Show notification
-          if (
-            typeof window !== 'undefined' &&
-            'Notification' in window &&
-            Notification.permission === 'granted'
-          ) {
-            new Notification(`New photo from ${newPhoto.uploaderName}!`, {
-              body: newPhoto.caption || 'Check out the latest Peppermint sighting!',
-              icon: '/icon-192.png',
-              badge: '/icon-96.png',
-              tag: 'peppermint-upload',
-              requireInteraction: false,
-              silent: false,
-            });
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  const fetchPhotos = async () => {
-    setIsLoading(true);
-    const { data, error } = await supabase
-      .from('photos')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching photos:', error);
-    } else {
-      setPhotos(
-        data.map((photo) => ({
-          id: photo.id,
-          url: photo.url,
-          uploaderName: photo.uploader_name,
-          caption: photo.caption,
-          videoUrl: photo.video_url,
-          createdAt: photo.created_at,
-          address: photo.address,
-          latitude: photo.latitude,
-          longitude: photo.longitude,
-          isSteal: photo.is_steal,
-        }))
-      );
-    }
-    setIsLoading(false);
-  };
-
+  const [compact, setCompact] = useState(false);
+  const openUpload = () => setIsUploadOpen(true);
+  useNotifications();
+  const { rows: photos, loading: isLoading, error } = useFeed('photos', displayedCount + 1);
   const loadMore = () => {
-    setDisplayedCount((prev) => Math.min(prev + PHOTOS_PER_PAGE, photos.length));
+    setDisplayedCount((prev) => prev + PHOTOS_PER_PAGE);
   };
 
   const hasMore = displayedCount < photos.length;
@@ -198,30 +34,6 @@ export default function Home() {
     videoUrl: string;
     address: string;
   }) => {
-    let photoUrl = '';
-
-    // Upload image to Supabase Storage if provided
-    if (data.file) {
-      const fileExt = data.file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('photos')
-        .upload(fileName, data.file);
-
-      if (uploadError) {
-        console.error('Error uploading file:', uploadError);
-        throw uploadError;
-      }
-
-      // Get public URL
-      const { data: urlData } = supabase.storage
-        .from('photos')
-        .getPublicUrl(fileName);
-
-      photoUrl = urlData.publicUrl;
-    }
-
     // Geocode address if this is a steal
     let latitude = null;
     let longitude = null;
@@ -231,120 +43,118 @@ export default function Home() {
       fullAddress = `${data.address}, West Jordan, UT 84081`;
 
       try {
-        console.log('Geocoding address:', fullAddress);
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-            fullAddress
+            fullAddress,
           )}&format=json&limit=1`,
           {
             headers: {
-              'User-Agent': 'PeppermintTracker/1.0'
-            }
-          }
+              'User-Agent': 'PeppermintTracker/1.0',
+            },
+          },
         );
         const results = await response.json();
-        console.log('Geocoding results:', results);
         if (results && results.length > 0) {
           latitude = parseFloat(results[0].lat);
           longitude = parseFloat(results[0].lon);
-          console.log('Coordinates:', { latitude, longitude });
         } else {
-          console.warn('No geocoding results found for address:', fullAddress);
-          alert('Could not find coordinates for this address. Please enter a valid street address in West Jordan.');
-          throw new Error('Geocoding failed - no results');
+          throw new Error('Enter a valid street address in West Jordan.');
         }
       } catch (error) {
         console.error('Error geocoding address:', error);
-        if (error instanceof Error && error.message === 'Geocoding failed - no results') {
+        if (
+          error instanceof Error &&
+          error.message === 'Enter a valid street address in West Jordan.'
+        ) {
           throw error;
         }
-        alert('Error looking up address coordinates. Please check your internet connection and try again.');
-        throw new Error('Geocoding API error');
+        throw new Error('Could not look up the address. Please try again.');
       }
     }
 
-    // Insert record into database
-    const { error: insertError } = await supabase.from('photos').insert({
-      url: photoUrl,
-      uploader_name: data.uploaderName.trim(),
-      caption: data.caption || null,
-      is_steal: data.isSteal,
-      video_url: data.videoUrl || null,
-      address: data.isSteal ? fullAddress : null,
-      latitude: latitude,
-      longitude: longitude,
+    await savePhoto(data.file, {
+      uploaderName: data.uploaderName.trim(),
+      caption: data.caption.trim(),
+      videoUrl: data.videoUrl.trim(),
+      isSteal: data.isSteal,
+      address: fullAddress,
+      latitude,
+      longitude,
     });
-
-    if (insertError) {
-      console.error('Error inserting photo:', insertError);
-      throw insertError;
-    }
-
-    // Refresh photos
-    fetchPhotos();
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      {/* Hero Section */}
-      <div className="text-center mb-16">
-        <p className="text-white/60 text-xs uppercase tracking-[0.3em] mb-4">
-          ✦ A Bloomfield Heights Holiday Heist ✦
-        </p>
-        <h1 className="text-5xl sm:text-7xl font-light mb-6">
-          <span className="text-white">Peppermint</span>{" "}
-          <span className="text-[#c41e3a]">the Penguin</span>
-        </h1>
-        <p className="text-sm italic text-white/70 max-w-md mx-auto mb-8">
-          Track the adventures of our wandering inflatable friend
-        </p>
-        <div className="flex flex-col items-center justify-center gap-3">
-          <button
-            onClick={() => setIsUploadOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-medium text-white/90 border border-white/20 rounded-full hover:bg-white/10 hover:border-white/30 transition-all"
-          >
-            <span className="text-base">+</span> Add your Photo
-          </button>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/map"
-              className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
+    <>
+      <section className="winter">
+        <div className="wrap">
+          <div className="hero-copy">
+            <p className="eyebrow">
+              <Snowflake size={17} /> Bloomfield Heights Holiday Heist
+            </p>
+            <h1>
+              Peppermint
+              <br />
+              <em>the Penguin</em>
+            </h1>
+            <p className="intro">
+              Follow Peppermint around the neighborhood. Spot him, steal him, and share a photo!
+            </p>
+            <div className="actions">
+              <button className="primary" onClick={openUpload}>
+                <Camera size={19} />
+                Add a photo
+              </button>
+              <Link href="/map">
+                <MapPinned size={19} />
+                View timeline
+              </Link>
+            </div>
+          </div>
+          <div className="mascot" aria-hidden="true" />
+        </div>
+      </section>
+      <section className="wrap sightings" aria-labelledby="gallery-title">
+        <div className="gallery-heading">
+          <h2 id="gallery-title">Recent sightings</h2>
+          <div className="view" role="group" aria-label="Gallery layout">
+            <button
+              aria-label="Grid view"
+              aria-pressed={!compact}
+              onClick={() => setCompact(false)}
             >
-              Timeline
-            </Link>
-            <Link
-              href="/leaderboard"
-              className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-            >
-              Leaderboard
-            </Link>
-            <Link
-              href="/rules"
-              className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-            >
-              Rules
-            </Link>
-            <Link
-              href="/chat"
-              className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-            >
-              Chat
-            </Link>
+              <LayoutGrid size={18} />
+            </button>
+            <button aria-label="List view" aria-pressed={compact} onClick={() => setCompact(true)}>
+              <Rows2 size={18} />
+            </button>
           </div>
         </div>
-      </div>
-
-      <CountdownClock />
-
-      {/* Gallery Section */}
-      <div className="mb-8">
-        {isLoading ? (
-          <div className="text-center py-20">
-            <p className="text-white/40 text-sm">Loading...</p>
+        {error ? (
+          <p className="empty" role="alert">
+            Could not load sightings. Please refresh to try again.
+          </p>
+        ) : isLoading ? (
+          <div className="empty" role="status">
+            <Snowflake className="spin" />
+            Loading sightings…
+          </div>
+        ) : !photos.length ? (
+          <div className="empty">
+            <div className="prints" aria-hidden="true">
+              <Images size={35} />
+            </div>
+            <div>
+              <h3>No sightings yet</h3>
+              <p>Be the first to catch Peppermint on camera this season.</p>
+            </div>
+            <button onClick={openUpload}>
+              <Plus size={17} />
+              Add the first photo
+            </button>
           </div>
         ) : (
           <InfiniteScroll
-            dataLength={displayedCount}
+            dataLength={Math.min(photos.length, displayedCount)}
             next={loadMore}
             hasMore={hasMore}
             loader={
@@ -360,10 +170,10 @@ export default function Home() {
               ) : null
             }
           >
-            <PhotoGallery photos={photos.slice(0, displayedCount)} />
+            <PhotoGallery compact={compact} photos={photos.slice(0, displayedCount)} />
           </InfiniteScroll>
         )}
-      </div>
+      </section>
 
       {/* Upload Modal */}
       <UploadModal
@@ -371,6 +181,6 @@ export default function Home() {
         onClose={() => setIsUploadOpen(false)}
         onUpload={handleUpload}
       />
-    </div>
+    </>
   );
 }

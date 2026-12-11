@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import { Camera } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 interface UploadModalProps {
@@ -50,7 +52,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!file && !videoUrl) || !uploaderName) return;
+    if ((!file && !videoUrl) || !uploaderName.trim()) return;
     if (isSteal && !address.trim()) {
       alert('Please enter your address for steal tracking');
       return;
@@ -82,7 +84,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
       setPreview(null);
       onClose();
     } catch (error) {
-      console.error('Upload failed:', error);
+      alert(error instanceof Error ? error.message : 'Upload failed. Please try again.');
     } finally {
       setIsUploading(false);
     }
@@ -103,20 +105,21 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
   return (
     <div
+      role="dialog" aria-modal="true" aria-label="Add a photo"
       className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-      onClick={resetAndClose}
+      onClick={isUploading ? undefined : resetAndClose}
     >
       <div
-        className="w-full max-w-md p-6 bg-[#1a2744]/95 backdrop-blur-sm border border-white/20 rounded-2xl"
+        className="w-full max-w-md p-6 max-h-[92dvh] overflow-y-auto bg-[#192c48] backdrop-blur-sm border border-white/20 rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-light text-white">
-            Add a Sighting
+            Add a photo
           </h2>
           <button
-            onClick={resetAndClose}
-            className="text-white/60 hover:text-white text-2xl"
+            onClick={isUploading ? undefined : resetAndClose}
+            aria-label="Close" disabled={isUploading} className="text-white/60 hover:text-white text-2xl"
           >
             &times;
           </button>
@@ -129,14 +132,14 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
             onClick={() => fileInputRef.current?.click()}
           >
             {preview ? (
-              <img
+              <Image unoptimized width={360} height={192}
                 src={preview}
                 alt="Preview"
-                className="max-h-48 mx-auto rounded-lg"
+                className="max-h-48 object-contain mx-auto rounded-lg"
               />
             ) : (
               <div>
-                <div className="text-4xl mb-2">📸</div>
+                <Camera className="mx-auto mb-2 text-[#ff7976]" size={32}/>
                 <p className="text-white/40">Click to upload a photo</p>
               </div>
             )}
@@ -156,7 +159,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
             </label>
             <input
               type="url"
-              value={videoUrl}
+              maxLength={2048} value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
               className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
               placeholder="YouTube, Ring.com, or Google Drive link"
@@ -173,7 +176,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
             </label>
             <input
               type="text"
-              value={uploaderName}
+              maxLength={80} value={uploaderName}
               onChange={(e) => setUploaderName(e.target.value)}
               required
               className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
@@ -187,7 +190,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
               Caption (optional)
             </label>
             <textarea
-              value={caption}
+              maxLength={2000} value={caption}
               onChange={(e) => setCaption(e.target.value)}
               rows={2}
               className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700] resize-none"
@@ -214,7 +217,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
               </label>
               <input
                 type="text"
-                value={address}
+                maxLength={250} value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 required
                 className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
@@ -229,7 +232,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={(!file && !videoUrl) || !uploaderName || isUploading}
+            disabled={(!file && !videoUrl) || !uploaderName.trim() || isUploading}
             className="w-full py-3 text-sm font-medium text-white bg-white/10 border border-white/20 rounded-lg hover:bg-white/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isUploading ? (

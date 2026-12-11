@@ -2,20 +2,32 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getMessaging, getToken, onMessage, isSupported } from 'firebase/messaging';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyA5AZ3azcQOijeG1ZdARgTJC5XzeaXaQNg",
-  authDomain: "peppermintpals.firebaseapp.com",
-  projectId: "peppermintpals",
-  storageBucket: "peppermintpals.firebasestorage.app",
-  messagingSenderId: "374454297190",
-  appId: "1:374454297190:web:2cf706b02b981ea28c83a7",
-  measurementId: "G-37NBC8JGRV"
+  apiKey: 'AIzaSyA5AZ3azcQOijeG1ZdARgTJC5XzeaXaQNg',
+  authDomain: 'peppermintpals.firebaseapp.com',
+  projectId: 'peppermintpals',
+  storageBucket: 'peppermintpals.firebasestorage.app',
+  messagingSenderId: '374454297190',
+  appId: '1:374454297190:web:2cf706b02b981ea28c83a7',
+  measurementId: 'G-37NBC8JGRV',
 };
 
 // Initialize Firebase
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+const app =
+  getApps().length === 0
+    ? initializeApp(
+        process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === 'true'
+          ? {
+              ...firebaseConfig,
+              projectId: 'demo-peppermint',
+              storageBucket: 'demo-peppermint.firebasestorage.app',
+            }
+          : firebaseConfig,
+      )
+    : getApps()[0];
 
 // VAPID key for web push
-const VAPID_KEY = 'BCA3h6I0hbLXtT2umTS3ykgT0pLIc_ny6olzp9hEFRsf7S_dNFcctdCiEhRqHnY0wzu6Ksapcs7qrY0K69y7uqk';
+const VAPID_KEY =
+  'BCA3h6I0hbLXtT2umTS3ykgT0pLIc_ny6olzp9hEFRsf7S_dNFcctdCiEhRqHnY0wzu6Ksapcs7qrY0K69y7uqk';
 
 // Get FCM token
 export const getFCMToken = async (): Promise<string | null> => {
@@ -32,7 +44,9 @@ export const getFCMToken = async (): Promise<string | null> => {
     if ('serviceWorker' in navigator) {
       try {
         // Check if already registered
-        const existingRegistration = await navigator.serviceWorker.getRegistration('/firebase-messaging-sw.js');
+        const existingRegistration = await navigator.serviceWorker.getRegistration(
+          '/firebase-messaging-sw.js',
+        );
 
         if (existingRegistration) {
           console.log('Service Worker already registered:', existingRegistration);
@@ -40,7 +54,7 @@ export const getFCMToken = async (): Promise<string | null> => {
         } else {
           // Register new service worker
           swRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
-            scope: '/'
+            scope: '/',
           });
           console.log('Service Worker registered:', swRegistration);
         }
@@ -58,9 +72,8 @@ export const getFCMToken = async (): Promise<string | null> => {
         // Wait a bit for service worker to fully activate
         if (swRegistration.installing || swRegistration.waiting) {
           console.log('Waiting for service worker to activate...');
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise((resolve) => setTimeout(resolve, 1000));
         }
-
       } catch (error) {
         console.error('Service Worker registration failed:', error);
         return null;
@@ -83,7 +96,7 @@ export const getFCMToken = async (): Promise<string | null> => {
     try {
       const token = await getToken(messaging, {
         vapidKey: VAPID_KEY,
-        serviceWorkerRegistration: swRegistration
+        serviceWorkerRegistration: swRegistration,
       });
 
       if (!token) {
@@ -91,13 +104,14 @@ export const getFCMToken = async (): Promise<string | null> => {
         return null;
       }
 
-      console.log('FCM Token:', token);
       return token;
     } catch (error) {
       console.error('Error getting FCM token:', error);
       // If it's a pushManager error, try unregistering and re-registering
       if (error instanceof Error && error.message.includes('pushManager')) {
-        console.log('Push manager error detected. Try unregistering service worker and refreshing page.');
+        console.log(
+          'Push manager error detected. Try unregistering service worker and refreshing page.',
+        );
       }
       return null;
     }
@@ -108,7 +122,9 @@ export const getFCMToken = async (): Promise<string | null> => {
 };
 
 // Listen for foreground messages
-export const onMessageListener = async (callback: (payload: any) => void): Promise<(() => void) | undefined> => {
+export const onMessageListener = async (
+  callback: (payload: import('firebase/messaging').MessagePayload) => void,
+): Promise<(() => void) | undefined> => {
   try {
     const messagingSupported = await isSupported();
     if (!messagingSupported) {
@@ -117,7 +133,6 @@ export const onMessageListener = async (callback: (payload: any) => void): Promi
 
     const messaging = getMessaging(app);
     const unsubscribe = onMessage(messaging, (payload) => {
-      console.log('Message received in foreground:', payload);
       callback(payload);
     });
 

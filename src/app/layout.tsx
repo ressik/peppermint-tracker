@@ -1,39 +1,31 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import Snowfall from "@/components/Snowfall";
-import AnnouncementModal from "@/components/AnnouncementModal";
+import type { Metadata } from 'next';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import './globals.css';
+import Navigation from '@/components/Navigation';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+export const viewport = { themeColor: '#0c192e' };
 
 export const metadata: Metadata = {
-  title: "Peppermint Tracker | The Great Penguin Heist",
-  description: "Track the adventures of Peppermint the inflatable penguin as neighbors steal and display this festive friend!",
-  manifest: "/manifest.json",
-  themeColor: "#c41e3a",
+  title: 'Peppermint Tracker | The Great Penguin Heist',
+  description:
+    'Track the adventures of Peppermint the inflatable penguin as neighbors steal and display this festive friend!',
+  manifest: '/manifest.json',
+
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
-    title: "Peppermint",
+    statusBarStyle: 'default',
+    title: 'Peppermint',
   },
   icons: {
     icon: [
-      { url: "/icon-96.png", sizes: "96x96", type: "image/png" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: '/icon-96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
-    shortcut: [{ url: "/icon-192.png" }],
-    apple: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
+    shortcut: [{ url: '/icon-192.png' }],
+    apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
   },
 };
 
@@ -44,23 +36,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
-      >
-        <Snowfall />
-        <AnnouncementModal />
-        <main className="relative z-10">
-          {children}
-        </main>
-
-        {/* Footer */}
-        <footer className="relative z-10 text-center py-8 text-white/50 text-xs">
-          <p className="mb-3">Peppermint Tracker</p>
-          <img
-            src="https://hitwebcounter.com/counter/counter.php?page=17058392&style=0007&nbdigits=6&type=page&initCount=0"
-            alt="Visitor Counter"
-            className="inline-block scale-[2]"
-          />
+      <body className="antialiased min-h-screen">
+        <Navigation />
+        <main>{children}</main>
+        <footer className="wrap">
+          Bloomfield Heights <span>✦</span> Holiday Heist 2026
         </footer>
       </body>
     </html>

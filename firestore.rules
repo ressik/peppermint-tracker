@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /seasons/2026/{kind}/{id} {
+      function signedIn() { return request.auth != null; }
+      function text(value, max) {
+        return value is string && value.size() > 0 && value.size() <= max;
+      }
+      function parent(table, key) {
+        return key is string && key.matches('[a-zA-Z0-9]{20}')
+          && exists(/databases/$(database)/documents/seasons/2026/$(table)/$(key));
+      }
+      function photo(d) {
+        return d.keys().hasOnly(['uid','createdAt','uploaderName','caption','videoUrl','address','latitude','longitude','isSteal','hasImage'])
+          && text(d.uploaderName, 80) && d.caption is string && d.caption.size() <= 2000
+          && d.videoUrl is string && d.videoUrl.size() <= 2048
+          && (d.videoUrl == '' || d.videoUrl.matches('https?://.+'))
+          && d.hasImage is bool && (d.hasImage || d.videoUrl != '')
+          && d.isSteal is bool && d.address is string && d.address.size() <= 300
+          && ((!d.isSteal && d.address == '' && d.latitude == null && d.longitude == null)
+            || (d.isSteal && d.address != '' && d.latitude is number && d.longitude is number
+              && d.latitude >= -90 && d.latitude <= 90 && d.longitude >= -180 && d.longitude <= 180));
+      }
+      function comment(d) {
+        return d.keys().hasOnly(['uid','createdAt','name','photoId','comment','replyTo'])
+          && text(d.name,80) && text(d.comment,2000) && parent('photos', d.photoId)
+          && (d.replyTo == null || (parent('comments',d.replyTo)
+            && get(/databases/$(database)/documents/seasons/2026/comments/$(d.replyTo)).data.photoId == d.photoId));
+      }
+      function message(d) {
+        return d.keys().hasOnly(['uid','createdAt','name','message','replyTo'])
+          && text(d.name,80) && text(d.message,4000)
+          && (d.replyTo == null || parent('messages', d.replyTo));
+      }
+      function reaction(d, table, field) {
+        return d.keys().hasOnly(['uid','createdAt','userName','emoji',field])
+          && text(d.userName,80) && d.emoji in ['👍','❤️','😂','😭']
+          && id == d[field] + '_' + request.auth.uid + '_' + d.emoji
+          && parent(table, d[field]);
+      }
+      function submission(d) {
+        return d.uid == request.auth.uid && d.createdAt == request.time
+          && ((id.matches('[a-zA-Z0-9]{20}') && (
+                (kind == 'photos' && photo(d))
+                || (kind == 'comments' && comment(d))
+                || (kind == 'messages' && message(d))))
+            || (kind == 'photoReactions' && reaction(d,'photos','photoId'))
+            || (kind == 'commentReactions' && reaction(d,'comments','commentId'))
+            || (kind == 'reactions' && reaction(d,'messages','messageId')));
+      }
+      allow read: if signedIn() && kind in ['photos','comments','messages','photoReactions','commentReactions','reactions'];
+      allow create: if signedIn() && kind != 'devices' && submission(request.resource.data);
+      allow delete: if signedIn() && kind in ['photoReactions','commentReactions','reactions']
+        && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && kind == 'devices' && id == request.auth.uid
+        && request.resource.data.keys().hasOnly(['token','updatedAt'])
+        && request.resource.data.updatedAt == request.time && text(request.resource.data.token,4096);
+    }
+  }
+}

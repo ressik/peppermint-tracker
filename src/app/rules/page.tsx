@@ -1,58 +1,32 @@
-import Link from 'next/link';
+
 
 export default function RulesPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Header */}
-      <div className="text-center mb-12">
+      <div className="page-head">
         <p className="text-white/70 text-sm uppercase tracking-widest mb-3">
           How to Play
         </p>
         <h1 className="text-4xl font-light text-white mb-8">
           Rules
         </h1>
-        <div className="flex items-center justify-center gap-3">
-          <Link
-            href="/"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Gallery
-          </Link>
-          <Link
-            href="/map"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Timeline
-          </Link>
-          <Link
-            href="/leaderboard"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Leaderboard
-          </Link>
-          <Link
-            href="/chat"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Chat
-          </Link>
-        </div>
       </div>
 
       {/* Rules */}
       <div className="card-christmas p-8">
         <ol className="space-y-6 text-white/80">
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               1
             </span>
             <div className="flex-1 pt-1">
-              <p>Keep Peppermint outside, fully visible from the street, and easily accessible at all times. If you need extra tools, it's NOT easily accessible!</p>
+              <p>Keep Peppermint outside, fully visible from the street, and easily accessible at all times. If you need extra tools, it&apos;s NOT easily accessible!</p>
             </div>
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               2
             </span>
             <div className="flex-1 pt-1">
@@ -61,7 +35,7 @@ export default function RulesPage() {
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               3
             </span>
             <div className="flex-1 pt-1">
@@ -73,18 +47,18 @@ export default function RulesPage() {
                 </li>
                 <li className="flex gap-2">
                   <span className="text-white/40">•</span>
-                  <span>To make the rules more fair, you MUST be caught person to person. For example, it doesn't count if they speak through the Ring doorbell, flash porch lights, etc...</span>
+                  <span>To make the rules more fair, you MUST be caught person to person. For example, it doesn&apos;t count if they speak through the Ring doorbell, flash porch lights, etc...</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="text-white/40">•</span>
-                  <span>If you make it to the sidewalk before getting caught, you're SAFE!</span>
+                  <span>If you make it to the sidewalk before getting caught, you&apos;re SAFE!</span>
                 </li>
               </ul>
             </div>
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               4
             </span>
             <div className="flex-1 pt-1">
@@ -93,7 +67,7 @@ export default function RulesPage() {
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               5
             </span>
             <div className="flex-1 pt-1">
@@ -102,25 +76,25 @@ export default function RulesPage() {
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               6
             </span>
             <div className="flex-1 pt-1">
-              <p>For the sake of Peppermint's (and your) life and longevity, do not wrap, tie, or secure the cord or Peppermint in any way.</p>
+              <p>For the sake of Peppermint&apos;s (and your) life and longevity, do not wrap, tie, or secure the cord or Peppermint in any way.</p>
             </div>
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               7
             </span>
             <div className="flex-1 pt-1">
-              <p>No trespassing on anyone else's property! Stick to the sidewalks and the property of those holding Peppermint. Also, don't walk around looking suspicious! It may scare neighbors who aren't playing. </p>
+              <p>No trespassing on anyone else&apos;s property! Stick to the sidewalks and the property of those holding Peppermint. Also, don&apos;t walk around looking suspicious! It may scare neighbors who aren&apos;t playing. </p>
             </div>
           </li>
 
           <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-sm font-medium">
+            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
               7
             </span>
             <div className="flex-1 pt-1">

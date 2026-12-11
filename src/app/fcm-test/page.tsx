@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getFCMToken } from '@/lib/firebase';
 
 export default function FCMTestPage() {
@@ -9,16 +9,12 @@ export default function FCMTestPage() {
   const [notifPermission, setNotifPermission] = useState<string>('');
   const [logs, setLogs] = useState<string[]>([]);
 
-  const addLog = (message: string) => {
+  const addLog = useCallback((message: string) => {
     setLogs(prev => [...prev, `${new Date().toLocaleTimeString()}: ${message}`]);
     console.log(message);
-  };
-
-  useEffect(() => {
-    checkStatus();
   }, []);
 
-  const checkStatus = async () => {
+  const checkStatus = useCallback(async () => {
     // Check notification permission
     const permission = Notification.permission;
     setNotifPermission(permission);
@@ -57,9 +53,14 @@ export default function FCMTestPage() {
     const existingToken = localStorage.getItem('fcm-token');
     if (existingToken) {
       setToken(existingToken);
-      addLog(`Existing token found: ${existingToken.substring(0, 50)}...`);
+      addLog('Existing token found');
     }
-  };
+  }, [addLog]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => { void checkStatus(); });
+    return () => cancelAnimationFrame(frame);
+  }, [checkStatus]);
 
   const requestToken = async () => {
     addLog('Requesting FCM token...');
@@ -67,7 +68,7 @@ export default function FCMTestPage() {
       const newToken = await getFCMToken();
       if (newToken) {
         setToken(newToken);
-        addLog(`✅ Token obtained: ${newToken.substring(0, 50)}...`);
+        addLog('✅ Token obtained');
       } else {
         addLog('❌ Failed to get token');
       }
@@ -256,49 +257,6 @@ export default function FCMTestPage() {
     addLog('✅ Token copied to clipboard');
   };
 
-  const testDataOnlyFCM = async () => {
-    addLog('=== Testing Data-Only FCM Notification ===');
-
-    if (!token) {
-      addLog('❌ No FCM token. Click "Request FCM Token" first.');
-      return;
-    }
-
-    addLog('Sending data-only test notification via backend...');
-    addLog('This should show EXACTLY ONE notification (not duplicates)');
-
-    try {
-      // Call the Supabase Edge Function directly
-      const response = await fetch(
-        'https://hyeutwfvmtekonqfnzpq.supabase.co/functions/v1/test-data-notification',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            token: token,
-            title: '🧪 Data-Only Test',
-            body: 'If you see this ONLY ONCE, it works! (Check timestamp)',
-            timestamp: new Date().toLocaleTimeString(),
-          }),
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        addLog('✅ Backend request successful');
-        addLog(`Response: ${JSON.stringify(data)}`);
-        addLog('🔔 Watch for notification - you should get EXACTLY ONE!');
-      } else {
-        const error = await response.text();
-        addLog(`❌ Backend error: ${error}`);
-      }
-    } catch (error) {
-      addLog(`❌ Error: ${error}`);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-900 via-green-900 to-red-900 p-8">
       <div className="max-w-4xl mx-auto">
@@ -368,12 +326,6 @@ export default function FCMTestPage() {
               Test SW Notification
             </button>
             <button
-              onClick={testDataOnlyFCM}
-              className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 font-semibold border-2 border-indigo-400"
-            >
-              🧪 Test Data-Only FCM (via Backend)
-            </button>
-            <button
               onClick={checkBrowserSettings}
               className="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700"
             >
@@ -421,30 +373,14 @@ export default function FCMTestPage() {
           <h3 className="text-white text-lg font-semibold mb-4">Testing Instructions</h3>
 
           <div className="mb-4">
-            <h4 className="text-white/90 font-semibold mb-2">✅ Quick Test (Recommended):</h4>
-            <ol className="text-white/80 text-sm space-y-2 list-decimal list-inside">
-              <li>Click "Request FCM Token" and grant permission when prompted</li>
-              <li>Click "🧪 Test Data-Only FCM (via Backend)" - you should get EXACTLY ONE notification</li>
-              <li>Check the timestamp on the notification to confirm it's the latest one</li>
-              <li>If you get duplicates, check the logs and service worker console</li>
-            </ol>
-          </div>
-
-          <div className="mb-4">
             <h4 className="text-white/90 font-semibold mb-2">🔧 Advanced Tests:</h4>
             <ol className="text-white/80 text-sm space-y-2 list-decimal list-inside">
-              <li>"Test Direct Notification" - Tests browser notification API</li>
-              <li>"Test SW Notification" - Tests service worker notification</li>
-              <li>"Check Browser Settings" - View detailed browser config</li>
+              <li>&quot;Test Direct Notification&quot; - Tests browser notification API</li>
+              <li>&quot;Test SW Notification&quot; - Tests service worker notification</li>
+              <li>&quot;Check Browser Settings&quot; - View detailed browser config</li>
             </ol>
           </div>
 
-          <div className="bg-yellow-900/30 border border-yellow-500/50 rounded p-3">
-            <p className="text-yellow-200 text-sm">
-              <strong>⚠️ Important:</strong> The data-only test sends real FCM notifications through your backend.
-              This is the same format used for real chat/photo notifications, so it's the best way to verify the duplicate fix works!
-            </p>
-          </div>
         </div>
       </div>
     </div>

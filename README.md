@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Peppermint Tracker
 
-## Getting Started
+Next.js hosts the gallery, journey, leaderboard, rules and chat. The app uses the
+existing Firebase web project `peppermintpals` and starts with an empty
+`seasons/2026` namespace. No Supabase import or deletion is needed.
 
-First, run the development server:
+## Configuration
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+The Firebase web configuration is public. Find it in Firebase Console under
+Project settings → General → Your apps. Keep the web app settings in
+`src/lib/firebase.ts` and `public/firebase-messaging-sw.js` in sync. The public
+Web Push key in the former comes from Project settings → Cloud Messaging.
+No new production environment variables are needed on Vercel. Leave
+`NEXT_PUBLIC_FIREBASE_EMULATORS` unset there. Cloud Functions uses its runtime
+service account. Never put private keys or service account JSON in the client.
+
+## Local development
+
+Use Node 22, Java 21 and a current Firebase CLI. From the project root run
+
+```sh
+npm ci
+npm ci --prefix functions
+firebase emulators:start --project demo-peppermint --only auth,firestore,storage
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+In another terminal run
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+NEXT_PUBLIC_FIREBASE_EMULATORS=true npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This directs Authentication, Firestore and Storage to local ports 9099, 8180
+and 9199. It skips push registration. Map tiles and address lookup still use
+external services. Test with fictional data. Without the flag the web app
+connects to the real project, including from preview deployments.
 
-## Learn More
+Run `npm run lint`, `npm run build` and `node --test functions/notifications.test.js`.
+The notification tests mock the Admin SDK. For a smoke test, use two browser
+profiles. Upload a photo, confirm its thumbnail and full view, add a comment
+and reply, toggle a reaction, and verify a chat message arrives in the other
+profile. Verify that a steal appears on the map and leaderboard.
 
-To learn more about Next.js, take a look at the following resources:
+## Before switching traffic
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Verify Anonymous sign-in, the default Firestore database and the bucket
+   `peppermintpals.firebasestorage.app`. Verify billing, set budget alerts and
+   check the Functions region for the database. Alerts do not cap charges.
+2. Review Firestore and Storage rules against any rules already deployed.
+   Publishing replaces the active rules for those services. These files deny
+   access outside the specified season. Merge policies first if the project
+   contains other apps. Anonymous sign-in lets any visitor join. Participants
+   can read photos, addresses, coordinates and chat. Shared download URLs can
+   grant access to the corresponding images. For a private game add membership
+   checks before collecting addresses. Consider App Check and rate limits.
+3. With an authorized Firebase CLI account run
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```sh
+   firebase login
+   firebase deploy --project peppermintpals --only firestore:rules,storage,functions:peppermint
+   ```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. Confirm rules reject unauthenticated access, token reads and cross-user
+   deletes. Verify real photo upload and push delivery on two consenting
+   devices before promoting the Vercel branch. Photo and chat events notify
+   other registered devices. Do not test with real neighbors subscribed.
+5. After cutover retire unused Supabase settings in Vercel and cloud tasks
+   once rollback is no longer needed. Existing history stays in Supabase.

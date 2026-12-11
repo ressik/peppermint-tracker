@@ -2,55 +2,34 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BookOpen, Images, MapPinned, MessageCircle, Trophy } from 'lucide-react';
+
+const links = [
+  { href: '/', label: 'Gallery', Icon: Images },
+  { href: '/map', label: 'Timeline', Icon: MapPinned },
+  { href: '/leaderboard', label: 'Leaderboard', Icon: Trophy },
+  { href: '/rules', label: 'Rules', Icon: BookOpen },
+  { href: '/chat', label: 'Chat', Icon: MessageCircle },
+];
 
 export default function Navigation() {
-  const pathname = usePathname();
-
+  const path = usePathname();
   return (
-    <nav className="relative z-10 border-b border-white/10">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-lg">🐧</span>
-            <span className="text-sm font-medium text-white/80 tracking-wide">
-              Peppermint
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-1">
-            <Link
-              href="/"
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                pathname === '/'
-                  ? 'bg-white/10 text-white'
-                  : 'text-white/50 hover:text-white/80'
-              }`}
-            >
-              Gallery
+    <header className="mast">
+      <div className="wrap">
+        <Link href="/" className="brand">
+          <span aria-hidden="true" />
+          Peppermint Tracker
+        </Link>
+        <nav aria-label="Main">
+          {links.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
+              <Icon size={18} aria-hidden="true" />
+              {label}
             </Link>
-            <Link
-              href="/leaderboard"
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                pathname === '/leaderboard'
-                  ? 'bg-white/10 text-white'
-                  : 'text-white/50 hover:text-white/80'
-              }`}
-            >
-              Leaderboard
-            </Link>
-            <Link
-              href="/rules"
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                pathname === '/rules'
-                  ? 'bg-white/10 text-white'
-                  : 'text-white/50 hover:text-white/80'
-              }`}
-            >
-              Rules
-            </Link>
-          </div>
-        </div>
+          ))}
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 }

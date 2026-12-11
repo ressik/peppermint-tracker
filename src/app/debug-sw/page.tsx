@@ -6,11 +6,7 @@ export default function DebugServiceWorker() {
   const [registrations, setRegistrations] = useState<ServiceWorkerRegistration[]>([]);
   const [error, setError] = useState<string>('');
 
-  useEffect(() => {
-    checkServiceWorkers();
-  }, []);
-
-  const checkServiceWorkers = async () => {
+  async function checkServiceWorkers() {
     try {
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
@@ -22,7 +18,12 @@ export default function DebugServiceWorker() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
     }
-  };
+  }
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => { void checkServiceWorkers(); });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const unregisterAll = async () => {
     try {

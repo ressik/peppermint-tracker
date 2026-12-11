@@ -1,10 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+
 import dynamic from 'next/dynamic';
-import { Photo } from '@/lib/types';
-import { supabase } from '@/lib/supabase';
+import { useFeed } from '@/lib/season';
 
 // Dynamically import the map component to avoid SSR issues
 const JourneyMap = dynamic(() => import('@/components/JourneyMap'), {
@@ -17,79 +15,19 @@ const JourneyMap = dynamic(() => import('@/components/JourneyMap'), {
 });
 
 export default function MapPage() {
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    fetchPhotos();
-  }, []);
-
-  const fetchPhotos = async () => {
-    setIsLoading(true);
-    const { data, error } = await supabase
-      .from('photos')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching photos:', error);
-    } else {
-      setPhotos(
-        data.map((photo) => ({
-          id: photo.id,
-          url: photo.url,
-          uploaderName: photo.uploader_name,
-          caption: photo.caption,
-          videoUrl: photo.video_url,
-          createdAt: photo.created_at,
-          address: photo.address,
-          latitude: photo.latitude,
-          longitude: photo.longitude,
-          isSteal: photo.is_steal,
-        }))
-      );
-    }
-    setIsLoading(false);
-  };
-
+  const {rows: photos, loading: isLoading, error} = useFeed('photos');
   const locatedPhotos = photos.filter((p) => p.latitude && p.longitude);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Header */}
-      <div className="text-center mb-12">
+      <div className="page-head">
         <p className="text-white/70 text-sm uppercase tracking-widest mb-3">
           Follow the Journey
         </p>
         <h1 className="text-4xl font-light text-white mb-8">
           Peppermint&apos;s Journey
         </h1>
-        <div className="flex items-center justify-center gap-3">
-          <Link
-            href="/"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Gallery
-          </Link>
-          <Link
-            href="/leaderboard"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Leaderboard
-          </Link>
-          <Link
-            href="/rules"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Rules
-          </Link>
-          <Link
-            href="/chat"
-            className="px-5 py-2 text-sm font-medium text-white/70 hover:text-white transition-all"
-          >
-            Chat
-          </Link>
-        </div>
       </div>
 
       {/* Stats */}
@@ -127,7 +65,7 @@ export default function MapPage() {
                             : 'bg-white/5 hover:bg-white/10'
                         }`}
                       >
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#c41e3a] flex items-center justify-center text-white text-xs font-medium">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-xs font-medium">
                       {arr.length - index}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -150,7 +88,7 @@ export default function MapPage() {
 
       {/* Map */}
       <div className="card-christmas p-6">
-        {isLoading ? (
+        {error ? <p role="alert">Could not load the journey.</p> : isLoading ? (
           <div className="w-full h-[600px] flex items-center justify-center">
             <p className="text-white/60">Loading...</p>
           </div>

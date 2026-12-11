@@ -1,6 +1,7 @@
 export interface Photo {
   id: string;
-  url: string;
+  uid: string;
+  hasImage: boolean;
   uploaderName: string;
   caption?: string;
   videoUrl?: string;
@@ -25,6 +26,7 @@ export interface TimeHeldEntry {
 
 export interface Comment {
   id: string;
+  uid: string;
   photoId: string;
   name: string;
   comment: string;
@@ -38,6 +40,7 @@ export interface Comment {
 
 export interface Reaction {
   id: string;
+  uid: string;
   messageId: string;
   userName: string;
   emoji: string;
@@ -46,6 +49,7 @@ export interface Reaction {
 
 export interface PhotoReaction {
   id: string;
+  uid: string;
   photoId: string;
   userName: string;
   emoji: string;
@@ -54,6 +58,7 @@ export interface PhotoReaction {
 
 export interface CommentReaction {
   id: string;
+  uid: string;
   commentId: string;
   userName: string;
   emoji: string;

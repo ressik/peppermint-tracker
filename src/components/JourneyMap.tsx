@@ -250,7 +250,7 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
         )}
 
         {/* Add markers for each unique location (appearing progressively) */}
-        {uniqueLocations.map((location, locationIndex) => {
+        {uniqueLocations.map((location) => {
           const firstPhoto = location.photos[0];
           // Show marker only if animation has reached this stop number
           const shouldShow = location.stopNumbers[0] <= visibleMarkersCount + 1;
