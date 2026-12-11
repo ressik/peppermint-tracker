@@ -30,18 +30,20 @@ const greenIcon = L.icon({
   className: 'green-marker',
 });
 
+const peppermintIcon = L.icon({
+  iconUrl: '/icon-192.png',
+  iconSize: [42, 42],
+  iconAnchor: [21, 21],
+  className: 'peppermint-marker',
+});
+
 interface JourneyMapProps {
   photos: Photo[];
 }
 
 export default function JourneyMap({ photos }: JourneyMapProps) {
-  const [mounted, setMounted] = useState(false);
   const [animationProgress, setAnimationProgress] = useState(0);
   const [animationKey, setAnimationKey] = useState(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Function to replay the animation
   const replayAnimation = () => {
@@ -59,31 +61,26 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
 
-  // Smooth animation effect
+  const steals = locatedPhotos.filter((photo) => photo.isSteal);
+  const totalLocations = sortedPhotos.length;
+  // Aim for a 7.5 second replay, keeping each stop between 250 ms and 1.2 s.
+  const msPerStop = Math.max(250, Math.min(1200, 7500 / Math.max(1, steals.length)));
+
   useEffect(() => {
-    if (!mounted || sortedPhotos.length === 0) return;
+    if (totalLocations < 2) return;
 
-    const totalLocations = sortedPhotos.length;
-    const animationDuration = 250; // Total animation time in ms per location
-    const fps = 60;
-    const frameInterval = 1000 / fps;
-    const totalFrames = (animationDuration / frameInterval) * totalLocations;
-    let frame = 0;
+    let frame: number;
+    let start: number | undefined;
+    function animate(now: number) {
+      start ??= now;
+      const progress = Math.min((now - start) / msPerStop, totalLocations);
+      setAnimationProgress(progress);
+      if (progress < totalLocations) frame = requestAnimationFrame(animate);
+    }
 
-    const animationInterval = setInterval(() => {
-      frame++;
-      const progress = (frame / totalFrames) * totalLocations;
-
-      if (progress >= totalLocations) {
-        setAnimationProgress(totalLocations);
-        clearInterval(animationInterval);
-      } else {
-        setAnimationProgress(progress);
-      }
-    }, frameInterval);
-
-    return () => clearInterval(animationInterval);
-  }, [mounted, sortedPhotos.length, animationKey]);
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [totalLocations, msPerStop, animationKey]);
 
   // Group photos by location (same lat/lng)
   const locationGroups = new Map<string, { photos: Photo[]; stopNumbers: number[] }>();
@@ -107,7 +104,6 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
   const uniqueLocations = Array.from(locationGroups.values());
 
   // Find current location (most recent steal with coordinates)
-  const steals = photos.filter((p) => p.isSteal && p.latitude && p.longitude);
   const currentLocation = steals.length > 0
     ? steals.reduce((latest, photo) =>
         new Date(photo.createdAt) > new Date(latest.createdAt) ? photo : latest
@@ -146,14 +142,6 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
   const centerLng =
     sortedPhotos.reduce((sum, photo) => sum + photo.longitude!, 0) /
     sortedPhotos.length;
-
-  if (!mounted) {
-    return (
-      <div className="w-full h-[600px] bg-white/5 rounded-lg flex items-center justify-center">
-        <p className="text-white/60">Loading map...</p>
-      </div>
-    );
-  }
 
   if (sortedPhotos.length === 0) {
     return (
@@ -223,31 +211,28 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
 
         {/* Draw the currently animating segment with interpolation */}
         {animatedPathCoordinates.length > 1 && (
-          <>
-            <Polyline
-              positions={[
-                animatedPathCoordinates[animatedPathCoordinates.length - 2],
-                animatedPathCoordinates[animatedPathCoordinates.length - 1],
-              ]}
-              pathOptions={{
-                color: '#c41e3a',
-                weight: 3,
-                opacity: 1.0,
-              }}
-            />
-            {/* Animated marker at current position (only show while animating) */}
-            {animationProgress < sortedPhotos.length && (
-              <Marker
-                position={animatedPathCoordinates[animatedPathCoordinates.length - 1]}
-                icon={L.divIcon({
-                  className: 'animated-position-marker',
-                  html: '<div style="width: 12px; height: 12px; background-color: #c41e3a; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 10px rgba(196, 30, 58, 0.8);"></div>',
-                  iconSize: [12, 12],
-                  iconAnchor: [6, 6],
-                })}
-              />
-            )}
-          </>
+          <Polyline
+            positions={[
+              animatedPathCoordinates[animatedPathCoordinates.length - 2],
+              animatedPathCoordinates[animatedPathCoordinates.length - 1],
+            ]}
+            pathOptions={{
+              color: '#c41e3a',
+              weight: 3,
+              opacity: 1.0,
+            }}
+          />
+        )}
+
+        {totalLocations > 1 && animationProgress < totalLocations && (
+          <Marker
+            position={animatedPathCoordinates[animatedPathCoordinates.length - 1]}
+            icon={peppermintIcon}
+            alt="Peppermint"
+            interactive={false}
+            keyboard={false}
+            zIndexOffset={1000}
+          />
         )}
 
         {/* Add markers for each unique location (appearing progressively) */}
