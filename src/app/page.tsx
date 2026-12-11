@@ -8,11 +8,13 @@ import UploadModal from '@/components/UploadModal';
 import { Camera, MapPinned, Snowflake, Images, LayoutGrid, Rows2, Plus } from 'lucide-react';
 import { useFeed } from '@/lib/season';
 import { savePhoto } from '@/lib/photos';
+import MoonAdmin from '@/components/MoonAdmin';
 import { useNotifications } from '@/lib/notifications';
 
 const PHOTOS_PER_PAGE = 10;
 
 export default function Home() {
+  const [adminToken, setAdminToken] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [displayedCount, setDisplayedCount] = useState(PHOTOS_PER_PAGE);
 
@@ -86,6 +88,7 @@ export default function Home() {
   return (
     <>
       <section className="winter">
+        <MoonAdmin token={adminToken} setToken={setAdminToken} />
         <div className="wrap">
           <div className="hero-copy">
             <p className="eyebrow">
@@ -170,7 +173,7 @@ export default function Home() {
               ) : null
             }
           >
-            <PhotoGallery compact={compact} photos={photos.slice(0, displayedCount)} />
+            <PhotoGallery adminToken={adminToken} onExpired={() => setAdminToken(null)} compact={compact} photos={photos.slice(0, displayedCount)} />
           </InfiniteScroll>
         )}
       </section>

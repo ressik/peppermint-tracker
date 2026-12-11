@@ -103,6 +103,20 @@ nav [aria-current]::after {
   background: url(/winter.svg) center bottom/100% 100% no-repeat;
   overflow: hidden;
 }
+/* Follow the crescent at (1228, 100) in the 1440 × 500 winter.svg. */
+.moon {
+  position: absolute;
+  z-index: 2;
+  top: 20%;
+  left: calc(50% + min(35.28%, 617.4px));
+  width: clamp(56px, 7%, 120px);
+  height: 19%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
 .winter .wrap {
   position: relative;
   display: flex;
@@ -334,6 +348,7 @@ footer span {
   }
 }
 @media (max-width: 950px) {
+  .moon { left: 89%; }
   .wrap {
     width: 91%;
   }
@@ -367,6 +382,12 @@ footer span {
   }
 }
 @media (max-width: 760px) {
+  .moon {
+    left: 78.04%;
+    top: 57.6%;
+    width: max(52px, 12%);
+    height: 11%;
+  }
   .mast .wrap {
     flex-direction: column;
     height: auto;

@@ -49,3 +49,5 @@ export const newPeppermintPhoto = onDocumentCreated(
     }
   },
 );
+
+export { moderate, cleanupRemoved } from './moderation.js';

@@ -14,14 +14,43 @@ No new production environment variables are needed on Vercel. Leave
 `NEXT_PUBLIC_FIREBASE_EMULATORS` unset there. Cloud Functions uses its runtime
 service account. Never put private keys or service account JSON in the client.
 
+## Private moderation
+
+Tap the homepage moon ten times with less than 2.5 seconds between taps.
+Enter the password and open a sighting to delete the post or individual
+comments. Confirm each deletion. Replies survive individual comment deletions.
+Post deletion queues cleanup of the pictures, comments and reactions. External
+videos and copies already downloaded or cached are outside the app's control.
+
+The password is the only proof of ownership. Keep it private. Before deploying
+the functions, set a unique, randomly generated password of at least 16
+characters at the secure CLI prompt.
+
+```sh
+firebase functions:secrets:set MODERATION_PASSWORD --project peppermintpals
+```
+
+Deploy the rules and functions together as described below, then deploy the
+web app. Enable the Storage rules permission to read Firestore when prompted.
+The rules use it to protect published files and prevent reuse of deleted IDs.
+To rotate the password, repeat the secret command and redeploy the functions.
+
+Only the most recent unlock is valid. The server checks a random session token,
+the browser's anonymous Firebase identity and a five-minute deadline on each
+deletion. The tab keeps the token in memory. Refreshing clears it. Use **Lock
+admin** to revoke it immediately. Five consecutive failed attempts less than
+a minute apart pause unlocks for one minute across all devices.
+
 ## Local development
 
-Use Node 22, Java 21 and a current Firebase CLI. From the project root run
+Use Node 22, Java 21 and a current Firebase CLI. Put a disposable test password
+in `functions/.secret.local` as `MODERATION_PASSWORD=your-test-password`.
+From the project root run
 
 ```sh
 npm ci
 npm ci --prefix functions
-firebase emulators:start --project demo-peppermint --only auth,firestore,storage
+firebase emulators:start --project demo-peppermint --only auth,firestore,storage,functions
 ```
 
 In another terminal run
@@ -35,8 +64,8 @@ and 9199. It skips push registration. Map tiles and address lookup still use
 external services. Test with fictional data. Without the flag the web app
 connects to the real project, including from preview deployments.
 
-Run `npm run lint`, `npm run build` and `node --test functions/notifications.test.js`.
-The notification tests mock the Admin SDK. For a smoke test, use two browser
+Run `npm run lint`, `npm run build` and `node --test functions/*.test.js`.
+The function tests mock the Admin SDK. For a smoke test, use two browser
 profiles. Upload a photo, confirm its thumbnail and full view, add a comment
 and reply, toggle a reaction, and verify the comment appears in the other
 profile. Verify that a steal appears on the map and leaderboard.

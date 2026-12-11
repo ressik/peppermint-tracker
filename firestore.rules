@@ -35,7 +35,9 @@ service cloud.firestore {
       }
       function submission(d) {
         return d.uid == request.auth.uid && d.createdAt == request.time
-          && ((id.matches('[a-zA-Z0-9]{20}') && (
+          && ((id.matches('[a-zA-Z0-9]{20}')
+                && !exists(/databases/$(database)/documents/seasons/2026/removed/$(kind + '_' + id))
+                && (
                 (kind == 'photos' && photo(d))
                 || (kind == 'comments' && comment(d))))
             || (kind == 'photoReactions' && reaction(d,'photos','photoId'))

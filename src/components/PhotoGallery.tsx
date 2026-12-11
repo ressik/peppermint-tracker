@@ -2,16 +2,44 @@
 
 import { useState, useEffect } from 'react';
 import SightingImage from './SightingImage';
-import { Photo, Comment } from '@/lib/types';
+import { moderate } from '@/lib/moderation';
+import { Photo } from '@/lib/types';
 import { isMine, postComment, toggleReaction, useFeed } from '@/lib/season';
 
 interface PhotoGalleryProps {
   photos: Photo[];
   compact: boolean;
+  adminToken: string | null;
+  onExpired: () => void;
 }
 
-export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
-  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+export default function PhotoGallery({ photos, compact, adminToken, onExpired }: PhotoGalleryProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedPhoto = photos.find(photo => photo.id === selectedId);
+  const [deleting, setDeleting] = useState(false);
+
+  async function remove(kind: 'photos' | 'comments', id: string) {
+    const message = kind === 'photos'
+      ? 'Permanently delete this post, its pictures, comments and reactions for everyone?'
+      : 'Permanently delete this comment and its reactions for everyone? Replies will stay.';
+    if (!adminToken || deleting || !window.confirm(message)) return;
+    setDeleting(true);
+    try {
+      await moderate({ action: 'delete', token: adminToken, kind, id });
+      if (kind === 'photos') {
+        setSelectedId(current => current === id ? null : current);
+      }
+    } catch (err) {
+      if ((err as {code?: string}).code === 'functions/permission-denied') {
+        onExpired();
+        alert('Admin access has expired. Unlock again to delete.');
+        return;
+      }
+      alert('Could not confirm deletion. Check the post and your admin access before trying again.');
+    } finally {
+      setDeleting(false);
+    }
+  }
   const [commentName, setCommentName] = useState('');
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -19,7 +47,13 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   const [showReactionDetailsModal, setShowReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
   const [showCommentReactionPicker, setShowCommentReactionPicker] = useState<string | null>(null);
   const [showCommentReactionDetailsModal, setShowCommentReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
-  const [replyingToComment, setReplyingToComment] = useState<Comment | null>(null);
+  const [replyId, setReplyId] = useState<string | null>(null);
+
+  function selectPhoto(id: string | null) {
+    setSelectedId(id);
+    setReplyId(null);
+    setCommentText('');
+  }
 
   const AVAILABLE_EMOJIS = ['👍', '❤️', '😂', '😭'];
 
@@ -56,6 +90,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
   for (const row of allComments) commentCounts[row.photoId] = (commentCounts[row.photoId] ?? 0) + 1;
   const thread = allComments.filter(row => row.photoId === selectedPhoto?.id);
   const byId = new Map(thread.map(row => [row.id, row]));
+  const replyingToComment = replyId ? byId.get(replyId) : undefined;
   const comments = thread.map(row => ({
     ...row, replyToComment: row.replyTo ? byId.get(row.replyTo) : null
   }));
@@ -89,7 +124,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
         comment: commentText.trim(), replyTo: replyingToComment?.id ?? null});
       localStorage.setItem('peppermint-commenter-name', commentName.trim());
       setCommentText('');
-      setReplyingToComment(null);
+      setReplyId(null);
     } catch {
       alert('Could not post your comment. Please try again.');
     } finally {
@@ -165,8 +200,8 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
             }`}
             tabIndex={0}
             aria-label={'Sighting by ' + photo.uploaderName}
-            onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter') setSelectedPhoto(photo); }}
-            onClick={() => setSelectedPhoto(photo)}
+            onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter') selectPhoto(photo.id) }}
+            onClick={() => selectPhoto(photo.id)}
           >
             <div className="relative aspect-square overflow-hidden gallery-image-inner transition-transform duration-300 ease-in-out">
               <SightingImage photo={photo} thumbnail />
@@ -296,7 +331,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
       {selectedPhoto && (
         <div
           className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-          onClick={() => { setSelectedPhoto(null); setReplyingToComment(null); setCommentText(''); }}
+          onClick={() => selectPhoto(null)}
         >
           <div
             className="card-christmas max-w-3xl w-full max-h-[90vh] overflow-y-auto"
@@ -329,6 +364,12 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
               <h3 className="text-xl font-light text-white mb-2">
                 {selectedPhoto.uploaderName}
               </h3>
+              {adminToken && (
+                <button type="button" disabled={deleting} onClick={() => remove('photos', selectedPhoto.id)}
+                  className="mb-3 rounded-lg bg-red-800 px-3 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50">
+                  Delete post
+                </button>
+              )}
               {selectedPhoto.caption && (
                 <p className="text-white/80 text-sm mb-2">{selectedPhoto.caption}</p>
               )}
@@ -423,11 +464,18 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
 
                           <p className="text-white/70 text-sm">{linkifyText(c.comment)}</p>
 
+                          {adminToken && (
+                            <button type="button" disabled={deleting} onClick={() => remove('comments', c.id)}
+                              className="mt-1 py-1 text-xs text-red-300 hover:underline disabled:opacity-50">
+                              Delete comment
+                            </button>
+                          )}
+
                           {/* Action Buttons */}
                           <div className="absolute bottom-2 right-2 flex items-center gap-1">
                             {/* Reply Button */}
                             <button
-                              onClick={() => setReplyingToComment(c)}
+                              onClick={() => setReplyId(c.id)}
                               className="w-6 h-6 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center text-xs transition-all"
                               title="Reply"
                             >
@@ -509,7 +557,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setReplyingToComment(null)}
+                        onClick={() => setReplyId(null)}
                         className="text-white/60 hover:text-white ml-2"
                         title="Cancel reply"
                       >
@@ -545,7 +593,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
               </div>
 
               <button
-                onClick={() => { setSelectedPhoto(null); setReplyingToComment(null); setCommentText(''); }}
+                onClick={() => selectPhoto(null)}
                 className="mt-4 px-4 py-2 text-sm text-white/80 border border-white/20 rounded-full hover:bg-white/10 transition-all"
               >
                 Close

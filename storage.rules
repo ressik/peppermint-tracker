@@ -5,9 +5,11 @@ service firebase.storage {
       allow get: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid
         && id.matches('[a-zA-Z0-9]{20}') && file in ['thumb.jpg', 'photo.jpg']
+        && !firestore.exists(/databases/(default)/documents/seasons/2026/removed/$('photos_' + id))
         && request.resource.contentType == 'image/jpeg'
         && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024;
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && !firestore.exists(/databases/(default)/documents/seasons/2026/photos/$(id));
     }
   }
 }
