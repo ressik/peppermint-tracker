@@ -499,15 +499,8 @@ footer span {
   border: 2px solid white;
   border-radius: 50%;
   box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
-  pointer-events: none;
 }
 
-/* Red marker for non-current locations */
-.red-marker {
-  filter: hue-rotate(-222deg) saturate(2.5) brightness(1.1);
-}
-
-/* Green marker for current location */
 .green-marker {
   filter: hue-rotate(251deg) saturate(5) brightness(0.8);
 }

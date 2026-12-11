@@ -6,19 +6,6 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Photo } from '@/lib/types';
 
-// Red marker for non-current locations
-const redIcon = L.icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-  className: 'red-marker',
-});
-
-// Green pin for current location
 const greenIcon = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -34,6 +21,7 @@ const peppermintIcon = L.icon({
   iconUrl: '/icon-192.png',
   iconSize: [42, 42],
   iconAnchor: [21, 21],
+  popupAnchor: [0, -21],
   className: 'peppermint-marker',
 });
 
@@ -112,6 +100,7 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
 
   // Calculate visible markers based on animation progress
   const visibleMarkersCount = Math.floor(animationProgress);
+  const hasArrived = animationProgress >= totalLocations - 1;
 
   // Create animated path with smooth interpolation
   const animatedPathCoordinates: [number, number][] = [];
@@ -224,7 +213,7 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
           />
         )}
 
-        {totalLocations > 1 && animationProgress < totalLocations && (
+        {!hasArrived && (
           <Marker
             position={animatedPathCoordinates[animatedPathCoordinates.length - 1]}
             icon={peppermintIcon}
@@ -243,16 +232,15 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
 
           if (!shouldShow) return null;
 
-          // Check if this location is the current location
-          const isCurrentLocation = currentLocation &&
-            firstPhoto.latitude === currentLocation.latitude &&
-            firstPhoto.longitude === currentLocation.longitude;
+          const isDestination = hasArrived && location.stopNumbers.includes(totalLocations);
 
           return (
             <Marker
-              key={`${firstPhoto.latitude}-${firstPhoto.longitude}`}
+              key={`${firstPhoto.latitude}-${firstPhoto.longitude}-${isDestination}`}
               position={[firstPhoto.latitude!, firstPhoto.longitude!]}
-              icon={isCurrentLocation ? redIcon : greenIcon}
+              icon={isDestination ? peppermintIcon : greenIcon}
+              alt={isDestination ? "Peppermint's final stop" : 'Previous stop'}
+              zIndexOffset={isDestination ? 1000 : 0}
             >
               <Popup>
                 <div className="text-sm">
