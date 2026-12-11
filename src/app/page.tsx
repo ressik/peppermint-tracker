@@ -97,7 +97,7 @@ export default function Home() {
               <em>the Penguin</em>
             </h1>
             <p className="intro">
-              Follow Peppermint around the neighborhood. Share a photo, a video, or your latest steal!
+              Follow Peppermint around the neighborhood. Share a photo, a video, or log your latest steal!
             </p>
             <div className="actions">
               <button className="primary" onClick={openUpload}>
