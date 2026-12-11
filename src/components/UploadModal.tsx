@@ -2,7 +2,18 @@
 
 import Image from 'next/image';
 import { Camera, Smile, Trophy } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
+import { season } from '@/lib/season';
+
+const familyNameKey = `peppermint-family-name:${season}`;
+
+function savedFamilyName() {
+  try {
+    return localStorage.getItem(familyNameKey) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 const postTypes = [
   { label: 'Fun post', steal: false, Icon: Smile },
@@ -10,7 +21,6 @@ const postTypes = [
 ];
 
 interface UploadModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onUpload: (data: {
     file: File | null;
@@ -22,8 +32,8 @@ interface UploadModalProps {
   }) => Promise<void>;
 }
 
-export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalProps) {
-  const [uploaderName, setUploaderName] = useState('');
+export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
+  const [uploaderName, setUploaderName] = useState(savedFamilyName);
   const [caption, setCaption] = useState('');
   const [isSteal, setIsSteal] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
@@ -32,16 +42,6 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
   const [isUploading, setIsUploading] = useState(false);
   const [address, setAddress] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Load saved family name from localStorage when modal opens
-  useEffect(() => {
-    if (isOpen && typeof window !== 'undefined') {
-      const savedName = localStorage.getItem('peppermint-family-name');
-      if (savedName) {
-        setUploaderName(savedName);
-      }
-    }
-  }, [isOpen]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -74,19 +74,11 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
         address: isSteal ? address : '',
       });
 
-      // Save family name to localStorage for next time
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('peppermint-family-name', uploaderName.trim());
+      try {
+        localStorage.setItem(familyNameKey, uploaderName.trim());
+      } catch {
+        // A blocked storage write must not turn a successful post into a retry.
       }
-
-      // Reset form (but keep the name saved in localStorage)
-      setUploaderName('');
-      setCaption('');
-      setIsSteal(false);
-      setVideoUrl('');
-      setAddress('');
-      setFile(null);
-      setPreview(null);
       onClose();
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Upload failed. Please try again.');
@@ -95,35 +87,22 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
     }
   };
 
-  const resetAndClose = () => {
-    setUploaderName('');
-    setCaption('');
-    setIsSteal(false);
-    setVideoUrl('');
-    setAddress('');
-    setFile(null);
-    setPreview(null);
-    onClose();
-  };
-
-  if (!isOpen) return null;
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Create post"
-      className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-      onClick={isUploading ? undefined : resetAndClose}
+      className="fixed inset-0 bg-black/80 z-50 flex items-start justify-center px-4 pt-[max(4dvh,50dvh-25rem)] pb-[4dvh]"
+      onClick={isUploading ? undefined : onClose}
     >
       <div
-        className="w-full max-w-md p-6 max-h-[92dvh] overflow-y-auto bg-[#192c48] backdrop-blur-sm border border-white/20 rounded-2xl"
+        className="w-full max-w-md p-6 max-h-full overflow-y-auto bg-[#192c48] border border-white/20 rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-light text-white">Create post</h2>
           <button
-            onClick={isUploading ? undefined : resetAndClose}
+            onClick={isUploading ? undefined : onClose}
             aria-label="Close"
             disabled={isUploading}
             className="text-white/60 hover:text-white text-2xl"
@@ -137,16 +116,16 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
             <legend className="sr-only">Post type</legend>
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0c192e] p-1">
               {postTypes.map(({ label, steal, Icon }) => (
-                <label key={label} className="cursor-pointer">
+                <label key={label} className="relative h-11">
                   <input
-                    className="peer sr-only"
+                    className="peer absolute inset-0 h-full w-full cursor-pointer touch-manipulation appearance-none rounded-lg bg-transparent checked:bg-[#ff7976] [-webkit-tap-highlight-color:transparent]"
                     type="radio"
                     name="postType"
                     value={steal ? 'steal' : 'fun'}
-                    checked={isSteal === steal}
+                    defaultChecked={!steal}
                     onChange={() => setIsSteal(steal)}
                   />
-                  <span className="flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/70 transition-colors hover:bg-white/5 peer-checked:bg-[#ff7976] peer-checked:text-[#0c192e] peer-focus-visible:ring-2 peer-focus-visible:ring-white">
+                  <span className="pointer-events-none relative flex h-full items-center justify-center gap-2 text-sm font-semibold text-white/70 peer-checked:text-[#0c192e]">
                     <Icon size={18} aria-hidden="true" />
                     {label}
                   </span>
@@ -237,6 +216,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
             <input
               type="text"
               id="post-family"
+              autoComplete="off"
               maxLength={80}
               value={uploaderName}
               onChange={(e) => setUploaderName(e.target.value)}

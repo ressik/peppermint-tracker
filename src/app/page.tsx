@@ -175,12 +175,9 @@ export default function Home() {
         )}
       </section>
 
-      {/* Upload Modal */}
-      <UploadModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onUpload={handleUpload}
-      />
+      {isUploadOpen && (
+        <UploadModal onClose={() => setIsUploadOpen(false)} onUpload={handleUpload} />
+      )}
     </>
   );
 }
