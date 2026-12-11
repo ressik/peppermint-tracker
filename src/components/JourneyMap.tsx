@@ -6,6 +6,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Photo } from '@/lib/types';
 
+const FINAL_STOP_MS = 1200;
+
 const greenIcon = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -51,19 +53,26 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
 
   const steals = locatedPhotos.filter((photo) => photo.isSteal);
   const totalLocations = sortedPhotos.length;
-  // Aim for a 7.5 second replay, keeping each stop between 250 ms and 1.2 s.
-  const msPerStop = Math.max(250, Math.min(1200, 7500 / Math.max(1, steals.length)));
+  const msPerStop = Math.max(250, Math.min(FINAL_STOP_MS, 7500 / Math.max(1, steals.length)));
 
   useEffect(() => {
     if (totalLocations < 2) return;
+
+    // The first stop is the starting point. Only the last two moves use the slow pace.
+    const totalMoves = totalLocations - 1;
+    const adaptiveMoves = Math.max(0, totalMoves - 2);
+    const slowdownAt = adaptiveMoves * msPerStop;
 
     let frame: number;
     let start: number | undefined;
     function animate(now: number) {
       start ??= now;
-      const progress = Math.min((now - start) / msPerStop, totalLocations);
+      const elapsed = now - start;
+      const progress = elapsed < slowdownAt
+        ? elapsed / msPerStop
+        : Math.min(totalMoves, adaptiveMoves + (elapsed - slowdownAt) / FINAL_STOP_MS);
       setAnimationProgress(progress);
-      if (progress < totalLocations) frame = requestAnimationFrame(animate);
+      if (progress < totalMoves) frame = requestAnimationFrame(animate);
     }
 
     frame = requestAnimationFrame(animate);
