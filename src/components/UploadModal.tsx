@@ -1,8 +1,13 @@
 'use client';
 
 import Image from 'next/image';
-import { Camera } from 'lucide-react';
+import { Camera, Smile, Trophy } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+
+const postTypes = [
+  { label: 'Fun post', steal: false, Icon: Smile },
+  { label: 'Steal', steal: true, Icon: Trophy },
+];
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -52,7 +57,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!file && !videoUrl) || !uploaderName.trim()) return;
+    if (isUploading || (!file && !videoUrl.trim()) || !uploaderName.trim()) return;
     if (isSteal && !address.trim()) {
       alert('Please enter your address for steal tracking');
       return;
@@ -105,7 +110,9 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
   return (
     <div
-      role="dialog" aria-modal="true" aria-label="Add a photo"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Create post"
       className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
       onClick={isUploading ? undefined : resetAndClose}
     >
@@ -114,33 +121,86 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-light text-white">
-            Add a photo
-          </h2>
+          <h2 className="text-xl font-light text-white">Create post</h2>
           <button
             onClick={isUploading ? undefined : resetAndClose}
-            aria-label="Close" disabled={isUploading} className="text-white/60 hover:text-white text-2xl"
+            aria-label="Close"
+            disabled={isUploading}
+            className="text-white/60 hover:text-white text-2xl"
           >
             &times;
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <fieldset disabled={isUploading} aria-describedby="post-hint">
+            <legend className="sr-only">Post type</legend>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0c192e] p-1">
+              {postTypes.map(({ label, steal, Icon }) => (
+                <label key={label} className="cursor-pointer">
+                  <input
+                    className="peer sr-only"
+                    type="radio"
+                    name="postType"
+                    value={steal ? 'steal' : 'fun'}
+                    checked={isSteal === steal}
+                    onChange={() => setIsSteal(steal)}
+                  />
+                  <span className="flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white/70 transition-colors hover:bg-white/5 peer-checked:bg-[#ff7976] peer-checked:text-[#0c192e] peer-focus-visible:ring-2 peer-focus-visible:ring-white">
+                    <Icon size={18} aria-hidden="true" />
+                    {label}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p id="post-hint" aria-live="polite" className="mt-2 text-sm text-white/80">
+              {isSteal
+                ? 'Took Peppermint home? This updates the map and counts toward the leaderboard.'
+                : 'Share a photo or a doorbell video without changing the map or leaderboard.'}
+            </p>
+          </fieldset>
+
+          {/* Address (shown only when counting as steal) */}
+          {isSteal && (
+            <div>
+              <label
+                htmlFor="post-address"
+                className="block text-sm font-medium text-white/80 mb-1"
+              >
+                Street address *
+              </label>
+              <input
+                id="post-address"
+                type="text"
+                maxLength={250}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/70 focus:outline-none focus:border-[#ffd700]"
+                placeholder="123 Main St"
+              />
+              <p className="text-xs text-white/70 mt-1">West Jordan, UT 84081</p>
+            </div>
+          )}
+
           {/* File Upload */}
           <div
-            className="border-2 border-dashed border-white/30 rounded-lg p-6 text-center cursor-pointer hover:border-white/50 transition-colors"
+            className="border-2 border-dashed border-white/30 rounded-lg p-3 text-center cursor-pointer hover:border-white/50 transition-colors"
             onClick={() => fileInputRef.current?.click()}
           >
             {preview ? (
-              <Image unoptimized width={360} height={192}
+              <Image
+                unoptimized
+                width={360}
+                height={192}
                 src={preview}
                 alt="Preview"
                 className="max-h-48 object-contain mx-auto rounded-lg"
               />
             ) : (
               <div>
-                <Camera className="mx-auto mb-2 text-[#ff7976]" size={32}/>
-                <p className="text-white/40">Click to upload a photo</p>
+                <Camera className="mx-auto mb-2 text-[#ff7976]" size={32} />
+                <p className="text-white/80">Choose a photo</p>
               </div>
             )}
             <input
@@ -154,29 +214,31 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
           {/* Video URL */}
           <div>
-            <label className="block text-sm font-medium text-white/80 mb-1">
-              Video URL (optional)
+            <label htmlFor="post-video" className="block text-sm font-medium text-white/80 mb-1">
+              Video link
             </label>
             <input
               type="url"
-              maxLength={2048} value={videoUrl}
+              id="post-video"
+              maxLength={2048}
+              value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
               className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
-              placeholder="YouTube, Ring.com, or Google Drive link"
+              placeholder="Paste a video link"
             />
-            <p className="text-xs text-white/40 mt-1">
-              Upload a photo, add a video link, or both!
-            </p>
+            <p className="text-xs text-white/70 mt-1">Share a photo, a video link, or both.</p>
           </div>
 
           {/* Your Name */}
           <div>
-            <label className="block text-sm font-medium text-white/80 mb-1">
+            <label htmlFor="post-family" className="block text-sm font-medium text-white/80 mb-1">
               Family Last Name *
             </label>
             <input
               type="text"
-              maxLength={80} value={uploaderName}
+              id="post-family"
+              maxLength={80}
+              value={uploaderName}
               onChange={(e) => setUploaderName(e.target.value)}
               required
               className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
@@ -186,53 +248,29 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
           {/* Caption */}
           <div>
-            <label className="block text-sm font-medium text-white/80 mb-1">
+            <label htmlFor="post-caption" className="block text-sm font-medium text-white/80 mb-1">
               Caption (optional)
             </label>
             <textarea
-              maxLength={2000} value={caption}
+              id="post-caption"
+              maxLength={2000}
+              value={caption}
               onChange={(e) => setCaption(e.target.value)}
               rows={2}
               className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700] resize-none"
-              placeholder="Any fun details about the heist?"
+              placeholder={isSteal ? 'How did you pull off the heist?' : 'What happened?'}
             />
           </div>
-
-          {/* Count as Steal Checkbox */}
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isSteal}
-              onChange={(e) => setIsSteal(e.target.checked)}
-              className="w-4 h-4 rounded border-white/20 bg-white/10 text-[#c41e3a] focus:ring-0 focus:ring-offset-0"
-            />
-            <span className="text-sm text-white/80">Count as a steal on the leaderboard</span>
-          </label>
-
-          {/* Address (shown only when counting as steal) */}
-          {isSteal && (
-            <div>
-              <label className="block text-sm font-medium text-white/80 mb-1">
-                Your Street Address *
-              </label>
-              <input
-                type="text"
-                maxLength={250} value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                required
-                className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffd700]"
-                placeholder="123 Main St"
-              />
-              <p className="text-xs text-white/40 mt-1">
-                West Jordan, UT 84081
-              </p>
-            </div>
-          )}
 
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={(!file && !videoUrl) || !uploaderName.trim() || isUploading}
+            disabled={
+              (!file && !videoUrl.trim()) ||
+              !uploaderName.trim() ||
+              (isSteal && !address.trim()) ||
+              isUploading
+            }
             className="w-full py-3 text-sm font-medium text-white bg-white/10 border border-white/20 rounded-lg hover:bg-white/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isUploading ? (
@@ -253,10 +291,12 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   />
                 </svg>
-                Uploading...
+                Posting…
               </span>
+            ) : isSteal ? (
+              'Record steal'
             ) : (
-              'Upload'
+              'Share fun post'
             )}
           </button>
         </form>

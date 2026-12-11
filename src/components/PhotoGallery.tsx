@@ -170,24 +170,12 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
           >
             <div className="relative aspect-square overflow-hidden gallery-image-inner transition-transform duration-300 ease-in-out">
               <SightingImage photo={photo} thumbnail />
-              {photo.isSteal && (
-                <div className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="#ffd700"
-                    className="w-5 h-5"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.006 5.404.434c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.434 2.082-5.005Z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
-              )}
+              <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-[#0c192e]/90 px-3 py-1 text-xs font-semibold">
+                {photo.isSteal ? <span className="text-[#ffdb98]">★ Steal</span> : 'Fun post'}
+              </span>
               {photo.videoUrl && (
                 <a
+                  aria-label={`Watch video by ${photo.uploaderName}`}
                   href={photo.videoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -318,6 +306,7 @@ export default function PhotoGallery({ photos, compact }: PhotoGalleryProps) {
               <SightingImage key={selectedPhoto.id} photo={selectedPhoto} />
               {selectedPhoto.videoUrl && (
                 <a
+                  aria-label={`Watch video by ${selectedPhoto.uploaderName}`}
                   href={selectedPhoto.videoUrl}
                   target="_blank"
                   rel="noopener noreferrer"

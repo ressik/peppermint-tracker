@@ -97,12 +97,12 @@ export default function Home() {
               <em>the Penguin</em>
             </h1>
             <p className="intro">
-              Follow Peppermint around the neighborhood. Spot him, steal him, and share a photo!
+              Follow Peppermint around the neighborhood. Share a photo, a video, or your latest steal!
             </p>
             <div className="actions">
               <button className="primary" onClick={openUpload}>
                 <Camera size={19} />
-                Add a photo
+                Create post
               </button>
               <Link href="/map">
                 <MapPinned size={19} />
@@ -149,7 +149,7 @@ export default function Home() {
             </div>
             <button onClick={openUpload}>
               <Plus size={17} />
-              Add the first photo
+              Create the first post
             </button>
           </div>
         ) : (

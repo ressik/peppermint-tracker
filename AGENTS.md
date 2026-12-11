@@ -6,7 +6,7 @@
 
 ## Delivery conventions
 
-- Batch all related multi-file changes locally and push them as one atomic commit. Never push intermediate cross-file states that can trigger failing Vercel preview deployments.
-- After pushing a branch or updating a pull request, wait for the latest Vercel deployment to finish and verify that the latest head commit succeeds.
-- In every change handoff, include the direct clickable `*.vercel.app` preview URL, not only the Vercel dashboard or deployment-inspector URL.
-- Do not merge a pull request into `main` until the user explicitly asks.
+- Keep changes local and uncommitted by default. Run local checks before handing off.
+- Only create a Vercel preview when the user explicitly requests one. For a requested preview, batch related changes into one commit, verify the deployment for that commit, and share the direct `*.vercel.app` link.
+- Never push to `main` unless the user gives the command `CP` (case-insensitive). It means commit and push the requested changes to `main`. A preview request does not authorize a production push.
+- Check remote history before pushing. Use a normal push and preserve existing work. CP alone does not authorize a force push.
