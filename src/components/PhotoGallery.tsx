@@ -193,7 +193,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
             onClick={() => selectPhoto(photo.id)}
           >
             <div className="relative aspect-square overflow-hidden gallery-image-inner transition-transform duration-300 ease-in-out">
-              <SightingImage photo={photo} thumbnail />
+              <SightingImage photo={photo} variant={compact ? 'list' : 'grid'} />
               <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-[#0c192e]/90 px-3 py-1 text-xs font-semibold">
                 {photo.isStartingPoint ? 'Starting point' : photo.isSteal ? <span className="text-[#ffdb98]">★ Steal</span> : 'Fun post'}
               </span>
@@ -296,7 +296,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
             className="card-christmas max-w-3xl w-full max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative aspect-video">
+            <div className="relative">
               <SightingImage key={selectedPhoto.id} photo={selectedPhoto} />
               {selectedPhoto.videoUrl && (
                 <a

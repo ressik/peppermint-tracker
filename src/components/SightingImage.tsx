@@ -6,11 +6,12 @@ import type { Photo } from '@/lib/types';
 
 export default function SightingImage({
   photo,
-  thumbnail = false,
+  variant = 'detail',
 }: {
   photo: Photo;
-  thumbnail?: boolean;
+  variant?: 'grid' | 'list' | 'detail';
 }) {
+  const thumbnail = variant === 'list';
   const [url, setUrl] = useState('');
   const { id, uid, hasImage } = photo;
   useEffect(() => {
@@ -31,8 +32,12 @@ export default function SightingImage({
     <Image
       src={url || '/penguin-placeholder.jpg'}
       alt={'Peppermint sighting by ' + photo.uploaderName}
-      fill
-      className={thumbnail ? 'object-cover' : 'object-contain bg-black'}
+      width={2400}
+      height={2400}
+      loading={variant === 'detail' ? 'eager' : 'lazy'}
+      className={variant === 'detail'
+        ? 'w-full h-auto max-h-[65dvh] object-contain bg-black'
+        : 'absolute inset-0 size-full object-cover'}
       unoptimized
     />
   );

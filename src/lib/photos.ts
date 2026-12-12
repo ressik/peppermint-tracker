@@ -8,21 +8,28 @@ export function imageRef(photo: Pick<Photo, 'id' | 'uid'>, thumbnail: boolean) {
   return ref(storage, [season, 'photos', photo.uid, photo.id, file].join('/'));
 }
 
-async function resize(image: ImageBitmap, max: number) {
+// Each JPEG must fit the per-file limit in storage.rules.
+const maxPhotoBytes = 5 * 1024 * 1024;
+
+async function resize(image: ImageBitmap, max: number, quality: number): Promise<Blob> {
   const ratio = Math.min(1, max / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.width * ratio));
   canvas.height = Math.max(1, Math.round(image.height * ratio));
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Image resizing is unavailable.');
+  context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob>((resolve, reject) => {
+  const encoded = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Image conversion failed.'))),
       'image/jpeg',
-      0.8,
+      quality,
     );
   });
+  if (encoded.size <= maxPhotoBytes) return encoded;
+  if (max > 1200) return resize(image, Math.floor(max * 0.75), 0.82);
+  throw new Error('This photo is too large to upload. Please choose a smaller image.');
 }
 
 export async function savePhoto(
@@ -49,7 +56,7 @@ export async function savePhoto(
       const image = await createImageBitmap(file);
       try {
         for (const thumb of [true, false]) {
-          const blob = await resize(image, thumb ? 520 : 1800);
+          const blob = await resize(image, thumb ? 960 : 2400, thumb ? 0.86 : 0.9);
           const path = imageRef({ id: target.id, uid }, thumb);
           await uploadBytes(path, blob, {
             contentType: 'image/jpeg',
