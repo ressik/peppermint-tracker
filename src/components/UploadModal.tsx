@@ -227,10 +227,10 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
               <p className="text-xs text-white/70 mt-1">Share a photo, a video link, or both.</p>
             </div>
 
-            {/* Your Name */}
+            {/* Family name */}
             <div>
               <label htmlFor="post-family" className="block text-sm font-medium text-white/80 mb-1">
-                Family Last Name *
+                Family name *
               </label>
               <input
                 type="text"
@@ -241,7 +241,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
                 onChange={(e) => setUploaderName(e.target.value)}
                 required
                 className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700]"
-                placeholder="Family last name"
+                placeholder="Family name"
               />
             </div>
 

@@ -1,12 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Reactions from './Reactions';
 import PostEditor from './PostEditor';
 import SightingImage from './SightingImage';
 import { moderate } from '@/lib/moderation';
 import { Photo } from '@/lib/types';
-import { postComment, toggleReaction, useFeed } from '@/lib/season';
+import { isMine, postComment, toggleReaction, useFeed } from '@/lib/season';
+
+const personalNameKey = 'peppermint-personal-name';
+
+function readName(key: string) {
+  try {
+    return localStorage.getItem(key)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
 
 interface PhotoGalleryProps {
   photos: Photo[];
@@ -42,7 +52,9 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
       setDeleting(false);
     }
   }
-  const [commentName, setCommentName] = useState('');
+  const [personalName, setPersonalName] = useState(() => readName(personalNameKey));
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const commentName = nameDraft ?? personalName;
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState<string | null>(null);
@@ -51,6 +63,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
 
   function selectPhoto(id: string | null) {
     setSelectedId(id);
+    setNameDraft(null);
     setReplyId(null);
     setCommentText('');
   }
@@ -96,23 +109,31 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
   }));
   const {rows: commentReactions, error: commentError} = useFeed('commentReactions', 0,
     {field: 'commentId', ids: thread.map(row => row.id)});
-  // Load saved commenter name from localStorage when a photo is selected
-  useEffect(() => {
-    if (selectedPhoto && typeof window !== 'undefined') {
-      const savedName = localStorage.getItem('peppermint-commenter-name');
-      if (savedName) {
-        setCommentName(savedName);
-      }
-    }
-  }, [selectedPhoto]);
 
-  const reactionName = () => {
-    const saved = localStorage.getItem('peppermint-reaction-name') || localStorage.getItem('peppermint-commenter-name');
-    if (saved) return saved;
-    const name = prompt('Please enter your name to react:')?.trim();
-    if (name) localStorage.setItem('peppermint-reaction-name', name);
+  function rememberName(name: string) {
+    setPersonalName(name);
+    setNameDraft(null);
+    try {
+      localStorage.setItem(personalNameKey, name);
+    } catch {
+      // Keep the name for this session when device storage is blocked.
+    }
+  }
+
+  function chooseName() {
+    // Offer a previous reaction name for confirmation. Older comments may use a family name.
+    const name = prompt(
+      'What name should people see on your reactions and comments? We’ll remember it on this device.',
+      personalName || readName('peppermint-reaction-name'),
+    )?.trim();
+    if (!name) return;
+    if (name.length > 80) {
+      alert('Please use a name with 80 characters or fewer.');
+      return;
+    }
+    rememberName(name);
     return name;
-  };
+  }
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,7 +143,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
     try {
       await postComment({photoId: selectedPhoto.id, name: commentName.trim(),
         comment: commentText.trim(), replyTo: replyingToComment?.id ?? null});
-      localStorage.setItem('peppermint-commenter-name', commentName.trim());
+      rememberName(commentName.trim());
       setCommentText('');
       setReplyId(null);
     } catch {
@@ -132,19 +153,16 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
     }
   };
 
-  const handleAddReaction = async (photoId: string, emoji: string) => {
-    const currentUserName = reactionName();
-    if (!currentUserName) return;
-    await toggleReaction('photoId', photoId, emoji, currentUserName);
-    setShowReactionPicker(null);
-  };
-
-  const handleAddCommentReaction = async (commentId: string, emoji: string) => {
-    const currentUserName = reactionName();
-    if (!currentUserName) return;
-    await toggleReaction('commentId', commentId, emoji, currentUserName);
-    setShowCommentReactionPicker(null);
-  };
+  async function handleReaction(field: 'photoId' | 'commentId', id: string, emoji: string) {
+    const mine = field === 'photoId'
+      ? reactions.some(row => row.photoId === id && row.emoji === emoji && isMine(row))
+      : commentReactions.some(row => row.commentId === id && row.emoji === emoji && isMine(row));
+    const name = mine ? null : personalName || chooseName();
+    if (name === undefined) return;
+    await toggleReaction(field, id, emoji, name);
+    if (field === 'photoId') setShowReactionPicker(null);
+    else setShowCommentReactionPicker(null);
+  }
 
   const currentLocation = photos.find((photo) => photo.isSteal);
 
@@ -225,7 +243,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                 <div className="flex flex-wrap items-center gap-1">
                   <Reactions
                     rows={reactions.filter(row => row.photoId === photo.id)}
-                    onReact={emoji => handleAddReaction(photo.id, emoji)} />
+                    onReact={emoji => handleReaction('photoId', photo.id, emoji)} />
                   <div className="relative">
                     <button
                       onClick={(e) => {
@@ -243,7 +261,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                             key={emoji}
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleAddReaction(photo.id, emoji);
+                              handleReaction('photoId', photo.id, emoji);
                             }}
                             className="w-10 h-10 hover:bg-white/20 rounded-full flex items-center justify-center text-2xl transition-all hover:scale-110"
                           >
@@ -312,10 +330,16 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
 
               {/* Reactions Section */}
               <div className="mt-4 pt-4 border-t border-white/10">
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                  {personalName && <span className="wrap-anywhere">Reacting as {personalName}</span>}
+                  <button type="button" onClick={chooseName} className="text-[#ffdb98] underline underline-offset-4">
+                    {personalName ? 'Change name' : 'Set your name for reactions and comments'}
+                  </button>
+                </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Reactions large
                     rows={reactions.filter(row => row.photoId === selectedPhoto.id)}
-                    onReact={emoji => handleAddReaction(selectedPhoto.id, emoji)} />
+                    onReact={emoji => handleReaction('photoId', selectedPhoto.id, emoji)} />
                   <div className="relative">
                     <button
                       onClick={() => setShowReactionPicker(showReactionPicker === selectedPhoto.id ? null : selectedPhoto.id)}
@@ -328,7 +352,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                         {AVAILABLE_EMOJIS.map((emoji) => (
                           <button
                             key={emoji}
-                            onClick={() => handleAddReaction(selectedPhoto.id, emoji)}
+                            onClick={() => handleReaction('photoId', selectedPhoto.id, emoji)}
                             className="w-12 h-12 hover:bg-white/20 rounded-full flex items-center justify-center text-2xl transition-all hover:scale-110"
                           >
                             {emoji}
@@ -404,7 +428,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                                     key={emoji}
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleAddCommentReaction(c.id, emoji);
+                                      handleReaction('commentId', c.id, emoji);
                                     }}
                                     className="w-10 h-10 hover:bg-white/20 rounded-full flex items-center justify-center text-2xl transition-all hover:scale-110"
                                   >
@@ -418,7 +442,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                           {/* Display Reactions */}
                           <div className="flex flex-wrap gap-1 mt-2 empty:hidden">
                             <Reactions rows={commentReactions.filter(row => row.commentId === c.id)}
-                              onReact={emoji => handleAddCommentReaction(c.id, emoji)} />
+                              onReact={emoji => handleReaction('commentId', c.id, emoji)} />
                           </div>
                         </div>
                       );
@@ -446,11 +470,16 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                     </div>
                   )}
 
+                  <label htmlFor="comment-name" className="block text-xs text-white/75">
+                    Your name for comments and reactions
+                  </label>
                   <input
+                    id="comment-name"
                     type="text"
-                    placeholder="Your name"
+                    autoComplete="name"
+                    placeholder="Your full name"
                     maxLength={80} value={commentName}
-                    onChange={(e) => setCommentName(e.target.value)}
+                    onChange={(e) => setNameDraft(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm placeholder:text-white/40 focus:outline-hidden focus:border-[#ffd700]"
                     required
                   />

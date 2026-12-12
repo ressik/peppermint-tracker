@@ -150,7 +150,7 @@ export async function toggleReaction(
   field: 'commentId' | 'photoId',
   id: string,
   emoji: string,
-  userName: string,
+  userName: string | null,
 ) {
   try {
     const uid = await identity();
@@ -161,7 +161,8 @@ export async function toggleReaction(
     const target = doc(records(name[field]), id + '_' + uid + '_' + emoji);
     await runTransaction(db, async (transaction) => {
       if ((await transaction.get(target)).exists()) transaction.delete(target);
-      else
+      // A removal should stay removed if another tap already deleted it.
+      else if (userName !== null)
         transaction.set(target, {
           uid,
           userName,
