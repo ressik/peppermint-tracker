@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Images, MapPinned, Trophy } from 'lucide-react';
+import { BookOpen, Gift, Images, MapPinned, Trophy } from 'lucide-react';
 
 const links = [
   { href: '/', label: 'Gallery', Icon: Images },
   { href: '/map', label: 'Timeline', Icon: MapPinned },
   { href: '/leaderboard', label: 'Leaderboard', Icon: Trophy },
+  { href: '/prizes', label: 'Prizes', Icon: Gift },
   { href: '/rules', label: 'Rules', Icon: BookOpen },
 ];
 

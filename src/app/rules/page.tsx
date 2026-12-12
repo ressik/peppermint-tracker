@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { Gift } from 'lucide-react';
+
 const rules = [
   "Be gentle with Peppermint. We want him to be able to make it through another Christmas.",
   "Keep Peppermint outside, fully visible from the street, and easily accessible at all times. If you need extra tools, he’s NOT easily accessible! No obstacles or barriers that would make Peppermint hard to get to.",
@@ -38,17 +41,12 @@ export default function RulesPage() {
         </ol>
       </div>
 
-      <section className="card-christmas mt-6 p-5 sm:p-8" aria-labelledby="prizes">
-        <h2 id="prizes" className="text-2xl text-white mb-4">Prizes</h2>
-        <ul className="list-disc pl-5 space-y-3 text-white/90">
-          <li>
-            The family with the most documented steals wins <strong className="text-[#ffdb98]">$25</strong>. If families tie, the prize goes to the tied family that held Peppermint for the longest total time.
-          </li>
-          <li>
-            The family holding Peppermint when the game ends on December 24th at 10:00 am also wins <strong className="text-[#ffdb98]">$25</strong>.
-          </li>
-        </ul>
-      </section>
+      <div className="mt-6 text-center">
+        <Link href="/prizes" className="inline-flex items-center gap-2 py-2 font-semibold text-[#ffdb98] hover:underline">
+          <Gift size={20} aria-hidden="true" />
+          View prizes
+        </Link>
+      </div>
 
       {/* Happy Heisting */}
       <div className="text-center mt-12">
