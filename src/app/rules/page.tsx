@@ -1,4 +1,16 @@
-
+const rules = [
+  "Be gentle with Peppermint. We want him to be able to make it through another Christmas.",
+  "Keep Peppermint outside, fully visible from the street, and easily accessible at all times. If you need extra tools, he’s NOT easily accessible! No obstacles or barriers that would make Peppermint hard to get to.",
+  "Watch the cord. Please be careful when moving Peppermint and make sure his cord doesn’t get caught on anything. PLEASE no wrapping it around objects. Also, be careful when unplugging Peppermint.",
+  "Peppermint must stay within the Bloomfield Heights boundary.",
+  "If you're caught stealing Peppermint, return him to his prior spot and wait 12 hours - if you make it to the sidewalk, you’re SAFE!",
+  "You MUST be caught person to person. For example, it doesn't count if they speak through the Ring doorbell, flash porch lights, etc...",
+  "Peppermint is the ONLY thing up for grabs! Please leave other belongings alone.",
+  "Respect all property - no damage left behind.",
+  "Kids under 14 must heist with an adult.",
+  "No trespassing on anyone else's property! Stick to the sidewalks and the property of those holding Peppermint. It may scare neighbors who aren't playing.",
+  "The game officially ends on December 24th at 10:00 am.",
+];
 
 export default function RulesPage() {
   return (
@@ -13,96 +25,30 @@ export default function RulesPage() {
         </h1>
       </div>
 
-      {/* Rules */}
-      <div className="card-christmas p-8">
+      <div className="card-christmas p-5 sm:p-8">
         <ol className="space-y-6 text-white/80">
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              1
-            </span>
-            <div className="flex-1 pt-1">
-              <p>Keep Peppermint outside, fully visible from the street, and easily accessible at all times. If you need extra tools, it&apos;s NOT easily accessible!</p>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              2
-            </span>
-            <div className="flex-1 pt-1">
-              <p>Peppermint must stay within the Bloomfield Heights Boundaries.</p>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              3
-            </span>
-            <div className="flex-1 pt-1">
-              <p className="mb-3">If you&apos;re caught stealing peppermint, return him to his prior spot and wait 12 hours - or until someone else successfully steals, whichever comes first - before another attempt.</p>
-              <ul className="space-y-2 ml-4 text-sm text-white/60">
-                <li className="flex gap-2">
-                  <span className="text-white/40">•</span>
-                  <span>&quot;Caught&quot; means that someone stopped you while you were in the act of stealing Peppermint.</span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="text-white/40">•</span>
-                  <span>To make the rules more fair, you MUST be caught person to person. For example, it doesn&apos;t count if they speak through the Ring doorbell, flash porch lights, etc...</span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="text-white/40">•</span>
-                  <span>If you make it to the sidewalk before getting caught, you&apos;re SAFE!</span>
-                </li>
-              </ul>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              4
-            </span>
-            <div className="flex-1 pt-1">
-              <p>Respect all property - No damage left behind.</p>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              5
-            </span>
-            <div className="flex-1 pt-1">
-              <p>Kids under 14 must heist with an adult.</p>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              6
-            </span>
-            <div className="flex-1 pt-1">
-              <p>For the sake of Peppermint&apos;s (and your) life and longevity, do not wrap, tie, or secure the cord or Peppermint in any way.</p>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              7
-            </span>
-            <div className="flex-1 pt-1">
-              <p>No trespassing on anyone else&apos;s property! Stick to the sidewalks and the property of those holding Peppermint. Also, don&apos;t walk around looking suspicious! It may scare neighbors who aren&apos;t playing. </p>
-            </div>
-          </li>
-
-          <li className="flex gap-4">
-            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
-              7
-            </span>
-            <div className="flex-1 pt-1">
-              <p>Winner must send Paul and Tiffany photographic proof at noon on January 1st.</p>
-            </div>
-          </li>
+          {rules.map((rule, index) => (
+            <li key={rule} className="flex gap-4">
+              <span className="flex-shrink-0 w-8 h-8 rounded-full bg-[#bc3446] flex items-center justify-center text-white text-sm font-medium">
+                {index + 1}
+              </span>
+              <p className="flex-1 pt-1">{rule}</p>
+            </li>
+          ))}
         </ol>
       </div>
+
+      <section className="card-christmas mt-6 p-5 sm:p-8" aria-labelledby="prizes">
+        <h2 id="prizes" className="text-2xl text-white mb-4">Prizes</h2>
+        <ul className="space-y-3 text-white/90">
+          <li>
+            The family with the most documented steals wins <strong className="text-[#ffdb98]">$25.00</strong>.
+          </li>
+          <li>
+            The family holding Peppermint when the game ends on December 24th at 10:00 am wins <strong className="text-[#ffdb98]">$25.00</strong>.
+          </li>
+        </ul>
+      </section>
 
       {/* Happy Heisting */}
       <div className="text-center mt-12">
