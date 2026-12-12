@@ -311,12 +311,13 @@ footer span {
 }
 .card-christmas-current {
   border-color: #e6b968;
+  box-shadow: 0 0 6px #ffcf7866, 0 0 16px #ffb95038;
 }
 .gallery-image {
   transition: border-color 0.2s;
   overflow-wrap: anywhere;
 }
-.gallery-image:hover {
+.gallery-image:not(.card-christmas-current):hover {
   border-color: #91b3d5;
 }
 .gallery-image:hover img {

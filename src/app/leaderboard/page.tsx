@@ -118,9 +118,6 @@ export default function LeaderboardPage() {
           <div className="mt-8">
             <div className="text-center mb-8">
               <h2 className="text-2xl font-light text-white mb-2">Total Time Held</h2>
-              <p className="text-white/60 text-sm">
-                Combined duration each person held the peppermint
-              </p>
             </div>
 
             <div className="space-y-2">

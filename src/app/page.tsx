@@ -100,6 +100,7 @@ export default function Home() {
           </div>
         ) : (
           <InfiniteScroll
+            style={{ overflow: 'visible' }}
             dataLength={Math.min(photos.length, displayedCount)}
             next={loadMore}
             hasMore={hasMore}

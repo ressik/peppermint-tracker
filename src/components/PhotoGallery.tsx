@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Reactions from './Reactions';
 import PostEditor from './PostEditor';
 import SightingImage from './SightingImage';
 import { moderate } from '@/lib/moderation';
 import { Photo } from '@/lib/types';
-import { isMine, postComment, toggleReaction, useFeed } from '@/lib/season';
+import { postComment, toggleReaction, useFeed } from '@/lib/season';
 
 interface PhotoGalleryProps {
   photos: Photo[];
@@ -45,9 +46,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState<string | null>(null);
-  const [showReactionDetailsModal, setShowReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
   const [showCommentReactionPicker, setShowCommentReactionPicker] = useState<string | null>(null);
-  const [showCommentReactionDetailsModal, setShowCommentReactionDetailsModal] = useState<{ emoji: string; users: string[] } | null>(null);
   const [replyId, setReplyId] = useState<string | null>(null);
 
   function selectPhoto(id: string | null) {
@@ -140,41 +139,11 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
     setShowReactionPicker(null);
   };
 
-  const getReactionSummary = (photoId: string) => {
-    const photoReactions = reactions.filter((r) => r.photoId === photoId);
-    const summary: Record<string, { count: number; users: string[] }> = {};
-
-    photoReactions.forEach((r) => {
-      if (!summary[r.emoji]) {
-        summary[r.emoji] = { count: 0, users: [] };
-      }
-      summary[r.emoji].count++;
-      summary[r.emoji].users.push(r.userName);
-    });
-
-    return summary;
-  };
-
   const handleAddCommentReaction = async (commentId: string, emoji: string) => {
     const currentUserName = reactionName();
     if (!currentUserName) return;
     await toggleReaction('commentId', commentId, emoji, currentUserName);
     setShowCommentReactionPicker(null);
-  };
-
-  const getCommentReactionSummary = (commentId: string) => {
-    const commentReacts = commentReactions.filter((r) => r.commentId === commentId);
-    const summary: Record<string, { count: number; users: string[] }> = {};
-
-    commentReacts.forEach((r) => {
-      if (!summary[r.emoji]) {
-        summary[r.emoji] = { count: 0, users: [] };
-      }
-      summary[r.emoji].count++;
-      summary[r.emoji].users.push(r.userName);
-    });
-
-    return summary;
   };
 
   const currentLocation = photos.find((photo) => photo.isSteal);
@@ -194,7 +163,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                 : 'card-christmas'
             }`}
             tabIndex={0}
-            aria-label={'Sighting by ' + photo.uploaderName}
+            aria-label={'Sighting by ' + photo.uploaderName + (isCurrent ? ', currently has Peppermint' : '')}
             onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter') selectPhoto(photo.id) }}
             onClick={() => selectPhoto(photo.id)}
           >
@@ -237,7 +206,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                   {new Date(photo.createdAt).toLocaleDateString()} at {new Date(photo.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-3 mt-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-2">
                 <span className="inline-flex items-center gap-1 text-white/50 text-xs">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -253,40 +222,10 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                   </svg>
                   {commentCounts[photo.id] || 0}
                 </span>
-                <div className="flex items-center gap-1">
-                  {Object.entries(getReactionSummary(photo.id)).map(([emoji, { count, users }]) => {
-                    const userReacted = reactions.some(r => r.photoId === photo.id && r.emoji === emoji && isMine(r));
-                    return (
-                      <div
-                        key={emoji}
-                        className={`inline-flex items-center gap-0.5 rounded-full text-sm transition-all ${
-                          userReacted
-                            ? 'bg-[#c41e3a]/80 text-white'
-                            : 'bg-white/10 text-white/80'
-                        }`}
-                      >
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddReaction(photo.id, emoji);
-                          }}
-                          className="px-2 py-1 hover:scale-110 transition-all"
-                        >
-                          <span className="text-base">{emoji}</span>
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowReactionDetailsModal({ emoji, users });
-                          }}
-                          className="px-1.5 py-1 hover:bg-white/10 rounded-r-full transition-all"
-                          title="See who reacted"
-                        >
-                          <span className="text-xs">{count}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center gap-1">
+                  <Reactions
+                    rows={reactions.filter(row => row.photoId === photo.id)}
+                    onReact={emoji => handleAddReaction(photo.id, emoji)} />
                   <div className="relative">
                     <button
                       onClick={(e) => {
@@ -374,33 +313,9 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
               {/* Reactions Section */}
               <div className="mt-4 pt-4 border-t border-white/10">
                 <div className="flex items-center gap-2 flex-wrap">
-                  {Object.entries(getReactionSummary(selectedPhoto.id)).map(([emoji, { count, users }]) => {
-                    const userReacted = reactions.some(r => r.photoId === selectedPhoto.id && r.emoji === emoji && isMine(r));
-                    return (
-                      <div
-                        key={emoji}
-                        className={`inline-flex items-center gap-0.5 rounded-full text-base transition-all ${
-                          userReacted
-                            ? 'bg-[#c41e3a]/80 text-white'
-                            : 'bg-white/10 text-white/80'
-                        }`}
-                      >
-                        <button
-                          onClick={() => handleAddReaction(selectedPhoto.id, emoji)}
-                          className="px-3 py-2 hover:scale-110 transition-all"
-                        >
-                          <span className="text-xl">{emoji}</span>
-                        </button>
-                        <button
-                          onClick={() => setShowReactionDetailsModal({ emoji, users })}
-                          className="px-2 py-2 hover:bg-white/10 rounded-r-full transition-all"
-                          title="See who reacted"
-                        >
-                          <span className="text-sm">{count}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
+                  <Reactions large
+                    rows={reactions.filter(row => row.photoId === selectedPhoto.id)}
+                    onReact={emoji => handleAddReaction(selectedPhoto.id, emoji)} />
                   <div className="relative">
                     <button
                       onClick={() => setShowReactionPicker(showReactionPicker === selectedPhoto.id ? null : selectedPhoto.id)}
@@ -436,8 +351,6 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                 ) : (
                   <div className="space-y-3 mb-4">
                     {comments.map((c) => {
-                      const commentReactionSummary = getCommentReactionSummary(c.id);
-                      const hasCommentReactions = Object.keys(commentReactionSummary).length > 0;
 
                       return (
                         <div key={c.id} className="bg-white/5 rounded-lg p-3 pr-16 relative">
@@ -503,37 +416,10 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                           </div>
 
                           {/* Display Reactions */}
-                          {hasCommentReactions && (
-                            <div className="flex flex-wrap gap-1 mt-2">
-                              {Object.entries(commentReactionSummary).map(([emoji, { count, users }]) => {
-                                const userReacted = commentReactions.some(r => r.commentId === c.id && r.emoji === emoji && isMine(r));
-                                return (
-                                  <div
-                                    key={emoji}
-                                    className={`inline-flex items-center gap-0.5 rounded-full text-sm transition-all ${
-                                      userReacted
-                                        ? 'bg-[#c41e3a]/80 text-white'
-                                        : 'bg-white/10 text-white/80'
-                                    }`}
-                                  >
-                                    <button
-                                      onClick={() => handleAddCommentReaction(c.id, emoji)}
-                                      className="px-2.5 py-1.5 hover:scale-110 transition-all"
-                                    >
-                                      <span className="text-base">{emoji}</span>
-                                    </button>
-                                    <button
-                                      onClick={() => setShowCommentReactionDetailsModal({ emoji, users })}
-                                      className="px-2 py-1.5 hover:bg-white/10 rounded-r-full transition-all"
-                                      title="See who reacted"
-                                    >
-                                      <span className="text-sm">{count}</span>
-                                    </button>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
+                          <div className="flex flex-wrap gap-1 mt-2 empty:hidden">
+                            <Reactions rows={commentReactions.filter(row => row.commentId === c.id)}
+                              onReact={emoji => handleAddCommentReaction(c.id, emoji)} />
+                          </div>
                         </div>
                       );
                     })}
@@ -592,50 +478,6 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
               >
                 Close
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reaction Details Modal */}
-      {(showReactionDetailsModal || showCommentReactionDetailsModal) && (
-        <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-          onClick={() => {
-            setShowReactionDetailsModal(null);
-            setShowCommentReactionDetailsModal(null);
-          }}
-        >
-          <div
-            className="bg-[#0f7c3a] rounded-2xl p-6 max-w-sm w-full shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-white flex items-center gap-2">
-                <span className="text-2xl">
-                  {showReactionDetailsModal?.emoji || showCommentReactionDetailsModal?.emoji}
-                </span>
-                <span>Reactions</span>
-              </h3>
-              <button
-                onClick={() => {
-                  setShowReactionDetailsModal(null);
-                  setShowCommentReactionDetailsModal(null);
-                }}
-                className="text-white/60 hover:text-white transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {(showReactionDetailsModal?.users || showCommentReactionDetailsModal?.users || []).map((user, index) => (
-                <div
-                  key={index}
-                  className="bg-white/10 rounded-lg px-4 py-2 text-white/90"
-                >
-                  {user}
-                </div>
-              ))}
             </div>
           </div>
         </div>
