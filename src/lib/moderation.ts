@@ -10,6 +10,8 @@ if (emulate && typeof window !== 'undefined') {
 type Request =
   | { action: 'unlock'; password: string }
   | { action: 'lock'; token: string }
+  | { action: 'edit'; token: string; id: string; isSteal: boolean; address: string;
+      latitude: number | null; longitude: number | null }
   | { action: 'delete'; token: string; kind: 'photos' | 'comments'; id: string };
 
 export async function moderate(request: Request) {

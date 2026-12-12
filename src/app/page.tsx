@@ -7,6 +7,7 @@ import PhotoGallery from '@/components/PhotoGallery';
 import UploadModal from '@/components/UploadModal';
 import { Camera, MapPinned, Snowflake, Images, LayoutGrid, Rows2, Plus } from 'lucide-react';
 import { useFeed } from '@/lib/season';
+import { postLocation } from '@/lib/postLocation';
 import { savePhoto } from '@/lib/photos';
 import MoonAdmin from '@/components/MoonAdmin';
 import { useNotifications } from '@/lib/notifications';
@@ -36,52 +37,11 @@ export default function Home() {
     videoUrl: string;
     address: string;
   }) => {
-    // Geocode address if this is a steal
-    let latitude = null;
-    let longitude = null;
-    let fullAddress = '';
-    if (data.isSteal && data.address) {
-      // Append city, state, and ZIP to street address
-      fullAddress = `${data.address}, West Jordan, UT 84081`;
-
-      try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-            fullAddress,
-          )}&format=json&limit=1`,
-          {
-            headers: {
-              'User-Agent': 'PeppermintTracker/1.0',
-            },
-          },
-        );
-        const results = await response.json();
-        if (results && results.length > 0) {
-          latitude = parseFloat(results[0].lat);
-          longitude = parseFloat(results[0].lon);
-        } else {
-          throw new Error('Enter a valid street address in West Jordan.');
-        }
-      } catch (error) {
-        console.error('Error geocoding address:', error);
-        if (
-          error instanceof Error &&
-          error.message === 'Enter a valid street address in West Jordan.'
-        ) {
-          throw error;
-        }
-        throw new Error('Could not look up the address. Please try again.');
-      }
-    }
-
     await savePhoto(data.file, {
       uploaderName: data.uploaderName.trim(),
       caption: data.caption.trim(),
       videoUrl: data.videoUrl.trim(),
-      isSteal: data.isSteal,
-      address: fullAddress,
-      latitude,
-      longitude,
+      ...await postLocation(data.isSteal, data.address),
     });
   };
 

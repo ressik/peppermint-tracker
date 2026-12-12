@@ -58,6 +58,8 @@ export default function MoonAdmin({ token, setToken }: {
       const code = (err as {code?: string}).code;
       setError(code === 'functions/resource-exhausted' ? 'Too many attempts. Wait a minute.'
         : code === 'functions/permission-denied' ? 'Incorrect password.'
+        : code === 'functions/failed-precondition'
+          ? 'Set an admin password of at least 16 characters in Secret Manager and redeploy the moderate function.'
         : 'Could not unlock admin mode. Please try again.');
       form.querySelector('input')?.focus();
     } finally {
@@ -85,7 +87,7 @@ export default function MoonAdmin({ token, setToken }: {
         className="m-auto w-[min(90vw,360px)] rounded-2xl border border-white/15 bg-[#12243e] p-6 text-white backdrop:bg-black/70">
         <form onSubmit={unlock} autoComplete="off">
           <h2 id="admin-title" className="text-xl font-semibold">Admin access</h2>
-          <p className="mt-2 mb-4 text-sm text-white/75">Unlock delete controls in this tab for five minutes.</p>
+          <p className="mt-2 mb-4 text-sm text-white/75">Unlock edit and delete controls in this tab for five minutes.</p>
           <label className="text-sm">Password
             <input type="password" name="password" required autoFocus maxLength={1024}
               className="mt-2 w-full rounded-lg border border-white/30 bg-black/30 p-3 text-base" />

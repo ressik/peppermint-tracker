@@ -46,8 +46,26 @@ export const moderate = onCall({ maxInstances: 2, secrets: [password] }, async (
       return true;
     }
     const { action, kind, id } = data ?? {};
-    if (action !== 'delete' || !['photos', 'comments'].includes(kind) ||
-        typeof id !== 'string' || !/^[a-zA-Z0-9]{20}$/.test(id)) {
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9]{20}$/.test(id)) {
+      throw new HttpsError('invalid-argument', 'Invalid post or comment ID.');
+    }
+    if (action === 'edit') {
+      const { isSteal, address, latitude, longitude } = data;
+      if (typeof isSteal !== 'boolean' || (isSteal && (
+        typeof address !== 'string' || !address.trim() || address.length > 300 ||
+        !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+        !Number.isFinite(longitude) || Math.abs(longitude) > 180
+      ))) {
+        throw new HttpsError('invalid-argument', 'Invalid post type or location.');
+      }
+      const target = db.doc(season + '/photos/' + id);
+      if (!(await tx.get(target)).exists) throw new HttpsError('not-found', 'Post removed.');
+      tx.update(target, isSteal
+        ? { isSteal, address: address.trim(), latitude, longitude }
+        : { isSteal, address: '', latitude: null, longitude: null });
+      return true;
+    }
+    if (action !== 'delete' || !['photos', 'comments'].includes(kind)) {
       throw new HttpsError('invalid-argument', 'Invalid deletion target.');
     }
     const target = db.doc(`${season}/${kind}/${id}`);

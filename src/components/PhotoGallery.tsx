@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import PostEditor from './PostEditor';
 import SightingImage from './SightingImage';
 import { moderate } from '@/lib/moderation';
 import { Photo } from '@/lib/types';
@@ -365,10 +366,9 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                 {selectedPhoto.uploaderName}
               </h3>
               {adminToken && (
-                <button type="button" disabled={deleting} onClick={() => remove('photos', selectedPhoto.id)}
-                  className="mb-3 rounded-lg bg-red-800 px-3 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50">
-                  Delete post
-                </button>
+                <PostEditor key={selectedPhoto.id} photo={selectedPhoto} token={adminToken}
+                  deleting={deleting} onDelete={() => remove('photos', selectedPhoto.id)}
+                  onExpired={onExpired} />
               )}
               {selectedPhoto.caption && (
                 <p className="text-white/80 text-sm mb-2">{selectedPhoto.caption}</p>

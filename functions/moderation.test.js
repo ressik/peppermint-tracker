@@ -18,6 +18,7 @@ function setup(t) {
   const tx = {
     get: async () => ({ data: () => state, exists: true, get: () => 'author' }),
     set: (_, value, options) => { state = options?.merge ? { ...state, ...value } : value; },
+    update: (ref, fields) => writes.push([ref.path, fields]),
     delete: ref => {
       if (ref.path === root + 'settings/moderation') state = undefined;
       else writes.push(ref.path);
@@ -64,6 +65,15 @@ test('New unlock and manual lock both revoke existing access', async t => {
   await assert.rejects(remove(token), denied);
 });
 
+test('A short configured secret fails before comparison and 16 characters work', async t => {
+  setup(t);
+  const attempt = password => moderate.run({ auth, data: { action: 'unlock', password } });
+  process.env.MODERATION_PASSWORD = password.slice(0, 15);
+  await assert.rejects(attempt(password.slice(0, 15)), { code: 'failed-precondition' });
+  process.env.MODERATION_PASSWORD = password.slice(0, 16);
+  assert.equal((await attempt(password.slice(0, 16))).duration, 300000);
+});
+
 test('Five wrong passwords trigger a cooldown', async t => {
   setup(t);
   for (let i = 0; i < 5; i++) {
@@ -106,4 +116,42 @@ test('Photo cleanup removes both sizes, reactions and comments. Comment cleanup 
   assert.deepEqual(queries, ['photoReactions', 'comments'].map(k => [root + k, 'photoId', '==', id]));
   assert.deepEqual(removed, ['commentReactions', 'photoReactions', 'comments'].map(k => root + k));
   assert.deepEqual(markers, [root + 'removed/comments_' + id]);
+});
+
+test('Admin edits only the type and location and clears coordinates for fun posts', async t => {
+  const writes = setup(t);
+  const { token } = await unlock();
+  const location = { isSteal: true, address: '1 Test St, West Jordan, UT 84081',
+    latitude: 40.6, longitude: -112 };
+  const edit = changes => moderate.run({ auth, data: {
+    action: 'edit', token, id, ...location, ...changes,
+  } });
+  await edit({ uid: 'different', createdAt: 1, caption: 'changed' });
+  const correction = { address: '2 Test St, West Jordan, UT 84081', latitude: 40.61 };
+  await edit(correction);
+  await edit({ isSteal: false });
+  const path = root + 'photos/' + id;
+  assert.deepEqual(writes, [
+    [path, location],
+    [path, { ...location, ...correction }],
+    [path, { isSteal: false, address: '', latitude: null, longitude: null }],
+  ]);
+});
+
+test('Invalid locations and expired or missing admin access cannot edit posts', async t => {
+  const writes = setup(t);
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  const { token } = await unlock();
+  const edit = changes => moderate.run({ auth, data: {
+    action: 'edit', token, id, isSteal: true, address: 'Test', latitude: 40, longitude: -112, ...changes,
+  } });
+  for (const changes of [{ id: '../settings' }, { address: ' ' }, { address: 'A'.repeat(301) },
+    { isSteal: 'false' }, { latitude: null }, { latitude: 91 }, { longitude: -181 }, { longitude: NaN }]) {
+    await assert.rejects(edit(changes), { code: 'invalid-argument' });
+  }
+  await assert.rejects(edit({ token: undefined }), denied);
+  now += 300000;
+  await assert.rejects(edit({}), denied);
+  assert.deepEqual(writes, []);
 });
