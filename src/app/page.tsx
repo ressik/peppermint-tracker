@@ -7,7 +7,6 @@ import PhotoGallery from '@/components/PhotoGallery';
 import UploadModal from '@/components/UploadModal';
 import { Camera, MapPinned, Snowflake, Images, LayoutGrid, Rows2, Plus } from 'lucide-react';
 import { useFeed } from '@/lib/season';
-import { postLocation } from '@/lib/postLocation';
 import { savePhoto } from '@/lib/photos';
 import MoonAdmin from '@/components/MoonAdmin';
 import { useNotifications } from '@/lib/notifications';
@@ -28,22 +27,6 @@ export default function Home() {
   };
 
   const hasMore = displayedCount < photos.length;
-
-  const handleUpload = async (data: {
-    file: File | null;
-    uploaderName: string;
-    caption: string;
-    isSteal: boolean;
-    videoUrl: string;
-    address: string;
-  }) => {
-    await savePhoto(data.file, {
-      uploaderName: data.uploaderName.trim(),
-      caption: data.caption.trim(),
-      videoUrl: data.videoUrl.trim(),
-      ...await postLocation(data.isSteal, data.address),
-    });
-  };
 
   return (
     <>
@@ -139,7 +122,7 @@ export default function Home() {
       </section>
 
       {isUploadOpen && (
-        <UploadModal onClose={() => setIsUploadOpen(false)} onUpload={handleUpload} />
+        <UploadModal onClose={() => setIsUploadOpen(false)} onUpload={savePhoto} />
       )}
     </>
   );
