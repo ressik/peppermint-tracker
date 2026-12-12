@@ -40,12 +40,12 @@ export default function RulesPage() {
 
       <section className="card-christmas mt-6 p-5 sm:p-8" aria-labelledby="prizes">
         <h2 id="prizes" className="text-2xl text-white mb-4">Prizes</h2>
-        <ul className="space-y-3 text-white/90">
+        <ul className="list-disc pl-5 space-y-3 text-white/90">
           <li>
-            The family with the most documented steals wins <strong className="text-[#ffdb98]">$25.00</strong>. If families tie, the prize goes to the tied family that held Peppermint for the longest total time.
+            The family with the most documented steals wins <strong className="text-[#ffdb98]">$25</strong>. If families tie, the prize goes to the tied family that held Peppermint for the longest total time.
           </li>
           <li>
-            The family holding Peppermint when the game ends on December 24th at 10:00 am wins <strong className="text-[#ffdb98]">$25.00</strong>.
+            The family holding Peppermint when the game ends on December 24th at 10:00 am also wins <strong className="text-[#ffdb98]">$25</strong>.
           </li>
         </ul>
       </section>
