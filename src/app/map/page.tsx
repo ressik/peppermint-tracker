@@ -44,12 +44,7 @@ export default function MapPage() {
           <div className="max-h-96 overflow-y-auto">
             <div className="space-y-3">
               {(() => {
-                const steals = photos.filter((p) => p.isSteal && p.latitude && p.longitude);
-                const currentLocation = steals.length > 0
-                  ? steals.reduce((latest, photo) =>
-                      new Date(photo.createdAt) > new Date(latest.createdAt) ? photo : latest
-                    )
-                  : null;
+                const currentLocation = locatedPhotos.find((photo) => photo.isSteal);
 
                 return photos
                   .filter((p) => p.latitude && p.longitude)
@@ -69,7 +64,7 @@ export default function MapPage() {
                       {arr.length - index}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-white/90 text-sm font-medium">{photo.uploaderName}</p>
+                      <p className="text-white/90 text-sm font-medium">{photo.uploaderName}{photo.isStartingPoint && ' · Starting point'}</p>
                       {photo.caption && (
                         <p className="text-white/70 text-xs mt-1 italic">{photo.caption}</p>
                       )}

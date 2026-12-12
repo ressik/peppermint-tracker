@@ -10,6 +10,7 @@ export interface Photo {
   latitude?: number;
   longitude?: number;
   isSteal?: boolean;
+  isStartingPoint?: boolean;
 }
 
 export interface LeaderboardEntry {

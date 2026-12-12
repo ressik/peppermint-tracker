@@ -106,6 +106,14 @@ export function useFeed<K extends keyof Feeds>(
                 if (results.size === groups) {
                   const next = Array.from(results.values()).flat();
                   if (field) next.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+                  // Photos arrive newest first. The gallery requests one extra row,
+                  // so the oldest visible post is only the season opener on the last page.
+                  if (name === 'photos' && !field && (!count || next.length < count)) {
+                    const first = next.at(-1);
+                    if (first && 'isSteal' in first && first.isSteal) {
+                      next[next.length - 1] = { ...first, isStartingPoint: true };
+                    }
+                  }
                   setRows(next);
                   setLoading(false);
                   setError(false);

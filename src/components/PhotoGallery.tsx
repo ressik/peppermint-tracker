@@ -177,13 +177,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
     return summary;
   };
 
-  // Find the current location (most recent steal)
-  const steals = photos.filter((p) => p.isSteal);
-  const currentLocation = steals.length > 0
-    ? steals.reduce((latest, photo) =>
-        new Date(photo.createdAt) > new Date(latest.createdAt) ? photo : latest
-      )
-    : null;
+  const currentLocation = photos.find((photo) => photo.isSteal);
 
   return (
     <>
@@ -207,7 +201,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
             <div className="relative aspect-square overflow-hidden gallery-image-inner transition-transform duration-300 ease-in-out">
               <SightingImage photo={photo} thumbnail />
               <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-[#0c192e]/90 px-3 py-1 text-xs font-semibold">
-                {photo.isSteal ? <span className="text-[#ffdb98]">★ Steal</span> : 'Fun post'}
+                {photo.isStartingPoint ? 'Starting point' : photo.isSteal ? <span className="text-[#ffdb98]">★ Steal</span> : 'Fun post'}
               </span>
               {photo.videoUrl && (
                 <a

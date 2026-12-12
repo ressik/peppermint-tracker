@@ -51,7 +51,7 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
 
-  const steals = locatedPhotos.filter((photo) => photo.isSteal);
+  const steals = locatedPhotos.filter((photo) => photo.isSteal && !photo.isStartingPoint);
   const totalLocations = sortedPhotos.length;
   const msPerStop = Math.max(250, Math.min(FINAL_STOP_MS, 7500 / Math.max(1, steals.length)));
 

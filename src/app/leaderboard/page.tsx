@@ -17,7 +17,7 @@ export default function LeaderboardPage() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const stealsData = photos.filter((photo) => photo.isSteal).reverse();
+  const stealsData = photos.filter((photo) => photo.isSteal && !photo.isStartingPoint).reverse();
   // Count occurrences of each uploader
   const counts: Record<string, number> = Object.create(null);
   stealsData.forEach((photo) => {
