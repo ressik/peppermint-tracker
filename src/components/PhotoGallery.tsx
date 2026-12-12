@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import PersonalNameModal from './PersonalNameModal';
 import Reactions from './Reactions';
 import PostEditor from './PostEditor';
 import SightingImage from './SightingImage';
@@ -52,6 +53,9 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
       setDeleting(false);
     }
   }
+  const [nameModal, setNameModal] = useState<{
+    reaction?: { field: 'photoId' | 'commentId'; id: string; emoji: string };
+  } | null>(null);
   const [personalName, setPersonalName] = useState(() => readName(personalNameKey));
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const commentName = nameDraft ?? personalName;
@@ -120,21 +124,6 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
     }
   }
 
-  function chooseName() {
-    // Offer a previous reaction name for confirmation. Older comments may use a family name.
-    const name = prompt(
-      'What name should people see on your reactions and comments? We’ll remember it on this device.',
-      personalName || readName('peppermint-reaction-name'),
-    )?.trim();
-    if (!name) return;
-    if (name.length > 80) {
-      alert('Please use a name with 80 characters or fewer.');
-      return;
-    }
-    rememberName(name);
-    return name;
-  }
-
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPhoto || !commentName.trim() || !commentText.trim()) return;
@@ -153,13 +142,15 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
     }
   };
 
-  async function handleReaction(field: 'photoId' | 'commentId', id: string, emoji: string) {
+  async function handleReaction(field: 'photoId' | 'commentId', id: string, emoji: string, name = personalName) {
     const mine = field === 'photoId'
       ? reactions.some(row => row.photoId === id && row.emoji === emoji && isMine(row))
       : commentReactions.some(row => row.commentId === id && row.emoji === emoji && isMine(row));
-    const name = mine ? null : personalName || chooseName();
-    if (name === undefined) return;
-    await toggleReaction(field, id, emoji, name);
+    if (!mine && !name) {
+      setNameModal({ reaction: { field, id, emoji } });
+      return;
+    }
+    await toggleReaction(field, id, emoji, mine ? null : name);
     if (field === 'photoId') setShowReactionPicker(null);
     else setShowCommentReactionPicker(null);
   }
@@ -168,6 +159,22 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
 
   return (
     <>
+      {nameModal && (
+        <PersonalNameModal
+          initialName={personalName || readName('peppermint-reaction-name')}
+          emoji={nameModal.reaction?.emoji}
+          onCancel={() => setNameModal(null)}
+          onSave={name => {
+            rememberName(name);
+            setNameModal(null);
+            const reaction = nameModal.reaction;
+            if (reaction) {
+              const { field, id, emoji } = reaction;
+              void handleReaction(field, id, emoji, name);
+            }
+          }}
+        />
+      )}
       {(error || photoError || commentError) && <p role="alert">Could not load some comments or reactions.</p>}
       <div className={compact ? 'list-mode' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'}>
         {photos.map((photo) => {
@@ -332,7 +339,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
               <div className="mt-4 pt-4 border-t border-white/10">
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
                   {personalName && <span className="wrap-anywhere">Reacting as {personalName}</span>}
-                  <button type="button" onClick={chooseName} className="text-[#ffdb98] underline underline-offset-4">
+                  <button type="button" onClick={() => setNameModal({})} className="text-[#ffdb98] underline underline-offset-4">
                     {personalName ? 'Change name' : 'Set your name for reactions and comments'}
                   </button>
                 </div>
