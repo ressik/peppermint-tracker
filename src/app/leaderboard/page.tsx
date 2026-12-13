@@ -18,6 +18,8 @@ export default function LeaderboardPage() {
     return () => clearInterval(timer);
   }, []);
   const stealsData = photos.filter((photo) => photo.isSteal && !photo.isStartingPoint).reverse();
+  const currentHolder = stealsData.at(-1)?.uploaderName;
+
   // Count occurrences of each uploader
   const counts: Record<string, number> = Object.create(null);
   stealsData.forEach((photo) => {
@@ -60,6 +62,7 @@ export default function LeaderboardPage() {
     .map(([name, totalSeconds]) => ({
       name,
       totalSeconds,
+      isCurrentHolder: name === currentHolder,
       formattedTime: formatSeconds(totalSeconds),
     }))
     .sort((a, b) => b.totalSeconds - a.totalSeconds);
@@ -124,9 +127,18 @@ export default function LeaderboardPage() {
               {timeHeldEntries.map((entry) => (
                 <div
                   key={entry.name}
-                  className="flex items-center justify-between px-5 py-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all"
+                  className={`flex items-center justify-between gap-3 px-5 py-4 rounded-lg transition-colors ${
+                    entry.isCurrentHolder
+                      ? 'bg-[#ffdb98]/10 ring-1 ring-inset ring-[#ffdb98]/35'
+                      : 'bg-white/5 hover:bg-white/10'
+                  }`}
                 >
-                  <span className="text-white/90">{entry.name}</span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-white/90">
+                    <span className="wrap-anywhere">{entry.name}</span>
+                    {entry.isCurrentHolder && (
+                      <span className="text-xs font-medium text-[#ffdb98]">Current holder</span>
+                    )}
+                  </span>
                   <span className="text-white/70 text-sm font-mono">{entry.formattedTime}</span>
                 </div>
               ))}
