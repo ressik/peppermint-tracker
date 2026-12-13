@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import PersonalNameModal from './PersonalNameModal';
 import Reactions from './Reactions';
 import PostEditor from './PostEditor';
@@ -29,6 +30,21 @@ interface PhotoGalleryProps {
 export default function PhotoGallery({ photos, compact, adminToken, onExpired }: PhotoGalleryProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedPhoto = photos.find(photo => photo.id === selectedId);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const openPhotoId = selectedPhoto?.id;
+
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    if (!modal) return;
+    const overflow = document.body.style.overflow;
+    modal.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      modal.close();
+      document.body.style.overflow = overflow;
+    };
+  }, [openPhotoId]);
+
   const [deleting, setDeleting] = useState(false);
 
   async function remove(kind: 'photos' | 'comments', id: string) {
@@ -288,14 +304,27 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
 
       {/* Lightbox Modal */}
       {selectedPhoto && (
-        <div
-          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-          onClick={() => selectPhoto(null)}
+        <dialog
+          ref={dialog}
+          aria-labelledby="post-title"
+          className="card-christmas m-auto w-[calc(100%-2rem)] max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain text-white backdrop:bg-black/80"
+          onCancel={() => selectPhoto(null)}
+          onClick={e => { if (e.target === e.currentTarget) selectPhoto(null); }}
         >
-          <div
-            className="card-christmas max-w-3xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div>
+            <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-[#162943] py-2 pl-6 pr-3">
+              <h3 id="post-title" className="truncate text-xl font-light">
+                {selectedPhoto.uploaderName}
+              </h3>
+              <button
+                type="button"
+                aria-label="Close post"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+                onClick={() => selectPhoto(null)}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
             <div className="relative">
               <SightingImage key={selectedPhoto.id} photo={selectedPhoto} />
               {selectedPhoto.videoUrl && (
@@ -319,10 +348,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
                 </a>
               )}
             </div>
-            <div className="p-6 max-h-[50vh] overflow-y-auto">
-              <h3 className="text-xl font-light text-white mb-2">
-                {selectedPhoto.uploaderName}
-              </h3>
+            <div className="p-6">
               {adminToken && (
                 <PostEditor key={selectedPhoto.id} photo={selectedPhoto} token={adminToken}
                   deleting={deleting} onDelete={() => remove('photos', selectedPhoto.id)}
@@ -516,7 +542,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );
