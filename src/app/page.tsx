@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import PhotoGallery from '@/components/PhotoGallery';
@@ -12,13 +12,37 @@ import MoonAdmin from '@/components/MoonAdmin';
 import { useNotifications } from '@/lib/notifications';
 
 const PHOTOS_PER_PAGE = 10;
+const galleryLayoutKey = 'peppermint-gallery-layout';
+
+function readLayout() {
+  try {
+    return localStorage.getItem(galleryLayoutKey) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+// Changes on this page are handled by React state.
+const subscribe = () => () => {};
 
 export default function Home() {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [displayedCount, setDisplayedCount] = useState(PHOTOS_PER_PAGE);
 
-  const [compact, setCompact] = useState(false);
+  const savedLayout = useSyncExternalStore(subscribe, readLayout, () => 'grid');
+  const [layout, setLayout] = useState<'grid' | 'list' | null>(null);
+  const compact = (layout ?? savedLayout) === 'list';
+
+  function selectLayout(layout: 'grid' | 'list') {
+    setLayout(layout);
+    try {
+      localStorage.setItem(galleryLayoutKey, layout);
+    } catch {
+      // The selection still applies to the current page.
+    }
+  }
+
   const openUpload = () => setIsUploadOpen(true);
   useNotifications();
   const { rows: photos, loading: isLoading, error } = useFeed('photos', displayedCount + 1);
@@ -66,11 +90,11 @@ export default function Home() {
             <button
               aria-label="Grid view"
               aria-pressed={!compact}
-              onClick={() => setCompact(false)}
+              onClick={() => selectLayout('grid')}
             >
               <LayoutGrid size={18} />
             </button>
-            <button aria-label="List view" aria-pressed={compact} onClick={() => setCompact(true)}>
+            <button aria-label="List view" aria-pressed={compact} onClick={() => selectLayout('list')}>
               <Rows2 size={18} />
             </button>
           </div>
