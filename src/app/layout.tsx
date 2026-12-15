@@ -4,6 +4,7 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import './globals.css';
 import Navigation from '@/components/Navigation';
+import RuleAnnouncement from '@/components/RuleAnnouncement';
 
 export const viewport = { themeColor: '#0c192e' };
 
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased min-h-screen">
         <Navigation />
+        <RuleAnnouncement />
         <main>{children}</main>
         <footer className="wrap">
           Bloomfield Heights <span>✦</span> Holiday Heist 2026

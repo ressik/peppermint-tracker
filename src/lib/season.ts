@@ -30,10 +30,17 @@ if (emulate && typeof window !== 'undefined') {
   connectStorageEmulator(storage, '127.0.0.1', 9199);
 }
 
+// Capture the restored session before any feed creates a new anonymous user.
+let restoredSession: Promise<boolean> | undefined;
+export function hadSessionOnArrival() {
+  restoredSession ??= auth.authStateReady().then(() => !!auth.currentUser);
+  return restoredSession;
+}
+
 // Multiple components may mount before Firebase restores the browser session.
 let signingIn: Promise<string> | undefined;
 export async function identity() {
-  await auth.authStateReady();
+  await hadSessionOnArrival();
   if (auth.currentUser) return auth.currentUser.uid;
   signingIn ??= signInAnonymously(auth)
     .then((result) => result.user.uid)
