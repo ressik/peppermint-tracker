@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -41,43 +41,59 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
     setAnimationKey((prev) => prev + 1);
   };
 
-  // Filter photos that have coordinates
-  const locatedPhotos = photos.filter(
-    (photo) => photo.latitude && photo.longitude
-  );
+  const sortedPhotos = useMemo(() => photos
+    .filter((photo) => photo.latitude && photo.longitude)
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+  [photos]);
 
-  // Sort by creation date to show chronological journey
-  const sortedPhotos = [...locatedPhotos].sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-  );
-
-  const steals = locatedPhotos.filter((photo) => photo.isSteal && !photo.isStartingPoint);
+  const steals = sortedPhotos.filter((photo) => photo.isSteal && !photo.isStartingPoint);
   const totalLocations = sortedPhotos.length;
   const msPerStop = Math.max(250, Math.min(FINAL_STOP_MS, 7500 / Math.max(1, steals.length)));
 
   useEffect(() => {
     if (totalLocations < 2) return;
 
-    // The first stop is the starting point. Only the last two moves use the slow pace.
     const totalMoves = totalLocations - 1;
-    const adaptiveMoves = Math.max(0, totalMoves - 2);
-    const slowdownAt = adaptiveMoves * msPerStop;
+    const earlyMoves = Math.max(0, totalMoves - 2);
+    const duration = earlyMoves * msPerStop + (totalMoves - earlyMoves) * FINAL_STOP_MS;
+    const distances = [0];
+    for (let i = 1; i < totalLocations; i++) {
+      const from = sortedPhotos[i - 1];
+      const to = sortedPhotos[i];
+      const length = L.latLng(from.latitude!, from.longitude!).distanceTo([to.latitude!, to.longitude!]);
+      distances.push(distances[i - 1] + length);
+    }
 
+    const totalDistance = distances[totalMoves];
+    const peakDistance = distances[earlyMoves];
+    // Split time in proportion to distance so the two curves meet at the same speed.
+    const peakTime = totalDistance ? duration * peakDistance / totalDistance : 0;
+    let segment = 0;
     let frame: number;
     let start: number | undefined;
     function animate(now: number) {
       start ??= now;
       const elapsed = now - start;
-      const progress = elapsed < slowdownAt
-        ? elapsed / msPerStop
-        : Math.min(totalMoves, adaptiveMoves + (elapsed - slowdownAt) / FINAL_STOP_MS);
+      if (elapsed >= duration || totalDistance === 0) {
+        setAnimationProgress(totalMoves);
+        return;
+      }
+
+      const distance = elapsed < peakTime
+        ? peakDistance * (elapsed / peakTime) ** 2
+        : totalDistance - (totalDistance - peakDistance) * ((duration - elapsed) / (duration - peakTime)) ** 2;
+
+      // Skip completed legs, including consecutive photos at the same location.
+      while (segment < totalMoves && distances[segment + 1] <= distance) segment++;
+      const progress = segment === totalMoves ? totalMoves
+        : segment + (distance - distances[segment]) / (distances[segment + 1] - distances[segment]);
       setAnimationProgress(progress);
       if (progress < totalMoves) frame = requestAnimationFrame(animate);
     }
 
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [totalLocations, msPerStop, animationKey]);
+  }, [sortedPhotos, totalLocations, msPerStop, animationKey]);
 
   // Group photos by location (same lat/lng)
   const locationGroups = new Map<string, { photos: Photo[]; stopNumbers: number[] }>();
