@@ -7,7 +7,8 @@ import 'leaflet/dist/leaflet.css';
 import { Photo } from '@/lib/types';
 
 const FINAL_STOP_MS = 1200;
-const START_SPEED_FRACTION = 0.2;
+const START_SPEED_FRACTION = 0.6;
+const CRUISE_SPEED_MULTIPLIER = 1.8;
 const MAX_RAMP_MS = 5000;
 const MAX_METERS_PER_SECOND = 180;
 const MIN_MS_PER_AVERAGE_LEG = 500;
@@ -75,11 +76,13 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
       MAX_METERS_PER_SECOND / 1000,
       totalDistance / totalMoves / MIN_MS_PER_AVERAGE_LEG,
     );
+    const cruiseSpeed = Math.min(speedLimit, CRUISE_SPEED_MULTIPLIER * totalDistance / targetDuration);
+    const finalSpeed = cruiseSpeed / CRUISE_SPEED_MULTIPLIER;
+    const startSpeed = cruiseSpeed * START_SPEED_FRACTION;
     // A linear ramp averages the midpoint of its starting and cruising speeds.
-    const cruiseSpeed = Math.min(speedLimit, (2 - START_SPEED_FRACTION) * totalDistance / targetDuration);
-    const finalSpeed = cruiseSpeed / (2 - START_SPEED_FRACTION);
-    const rampTime = finalSpeed ? Math.min(MAX_RAMP_MS, finalLegStart / finalSpeed) : 0;
-    const rampDistance = rampTime * finalSpeed;
+    const averageRampSpeed = (startSpeed + cruiseSpeed) / 2;
+    const rampTime = averageRampSpeed ? Math.min(MAX_RAMP_MS, finalLegStart / averageRampSpeed) : 0;
+    const rampDistance = rampTime * averageRampSpeed;
     const finalLegTime = cruiseSpeed ? rampTime + (finalLegStart - rampDistance) / cruiseSpeed : 0;
     const duration = finalSpeed ? finalLegTime + (totalDistance - finalLegStart) / finalSpeed : 0;
 
@@ -96,8 +99,8 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
 
       let distance: number;
       if (elapsed < rampTime) {
-        const t = elapsed / rampTime;
-        distance = rampDistance * (START_SPEED_FRACTION * t + (1 - START_SPEED_FRACTION) * t ** 2);
+        const speed = startSpeed + (cruiseSpeed - startSpeed) * (elapsed / rampTime);
+        distance = elapsed * (startSpeed + speed) / 2;
       } else if (elapsed < finalLegTime) {
         distance = rampDistance + (elapsed - rampTime) * cruiseSpeed;
       } else {
