@@ -7,6 +7,10 @@ import 'leaflet/dist/leaflet.css';
 import { Photo } from '@/lib/types';
 
 const FINAL_STOP_MS = 1200;
+const START_SPEED_FRACTION = 0.2;
+const MAX_RAMP_MS = 5000;
+const MAX_METERS_PER_SECOND = 180;
+const MIN_MS_PER_AVERAGE_LEG = 500;
 
 const greenIcon = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -54,8 +58,8 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
     if (totalLocations < 2) return;
 
     const totalMoves = totalLocations - 1;
-    const earlyMoves = Math.max(0, totalMoves - 2);
-    const duration = earlyMoves * msPerStop + (totalMoves - earlyMoves) * FINAL_STOP_MS;
+    const earlyMoves = totalMoves - 1;
+    const targetDuration = earlyMoves * msPerStop + FINAL_STOP_MS;
     const distances = [0];
     for (let i = 1; i < totalLocations; i++) {
       const from = sortedPhotos[i - 1];
@@ -65,23 +69,40 @@ export default function JourneyMap({ photos }: JourneyMapProps) {
     }
 
     const totalDistance = distances[totalMoves];
-    const peakDistance = distances[earlyMoves];
-    // Split time in proportion to distance so the two curves meet at the same speed.
-    const peakTime = totalDistance ? duration * peakDistance / totalDistance : 0;
+    const finalLegStart = distances[earlyMoves];
+    // Limit both map speed and the pace of closely spaced stops.
+    const speedLimit = Math.min(
+      MAX_METERS_PER_SECOND / 1000,
+      totalDistance / totalMoves / MIN_MS_PER_AVERAGE_LEG,
+    );
+    // A linear ramp averages the midpoint of its starting and cruising speeds.
+    const cruiseSpeed = Math.min(speedLimit, (2 - START_SPEED_FRACTION) * totalDistance / targetDuration);
+    const finalSpeed = cruiseSpeed / (2 - START_SPEED_FRACTION);
+    const rampTime = finalSpeed ? Math.min(MAX_RAMP_MS, finalLegStart / finalSpeed) : 0;
+    const rampDistance = rampTime * finalSpeed;
+    const finalLegTime = cruiseSpeed ? rampTime + (finalLegStart - rampDistance) / cruiseSpeed : 0;
+    const duration = finalSpeed ? finalLegTime + (totalDistance - finalLegStart) / finalSpeed : 0;
+
     let segment = 0;
     let frame: number;
     let start: number | undefined;
     function animate(now: number) {
       start ??= now;
       const elapsed = now - start;
-      if (elapsed >= duration || totalDistance === 0) {
+      if (elapsed >= duration) {
         setAnimationProgress(totalMoves);
         return;
       }
 
-      const distance = elapsed < peakTime
-        ? peakDistance * (elapsed / peakTime) ** 2
-        : totalDistance - (totalDistance - peakDistance) * ((duration - elapsed) / (duration - peakTime)) ** 2;
+      let distance: number;
+      if (elapsed < rampTime) {
+        const t = elapsed / rampTime;
+        distance = rampDistance * (START_SPEED_FRACTION * t + (1 - START_SPEED_FRACTION) * t ** 2);
+      } else if (elapsed < finalLegTime) {
+        distance = rampDistance + (elapsed - rampTime) * cruiseSpeed;
+      } else {
+        distance = finalLegStart + (elapsed - finalLegTime) * finalSpeed;
+      }
 
       // Skip completed legs, including consecutive photos at the same location.
       while (segment < totalMoves && distances[segment + 1] <= distance) segment++;
