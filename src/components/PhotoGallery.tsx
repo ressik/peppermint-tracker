@@ -20,6 +20,25 @@ function readName(key: string) {
   }
 }
 
+function PostVideoLink({ photo }: { photo: Photo }) {
+  if (!photo.videoUrl) return null;
+
+  return (
+    <a
+      aria-label={`Watch video by ${photo.uploaderName}`}
+      href={photo.videoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={e => e.stopPropagation()}
+      className="group absolute inset-0 flex items-end justify-end p-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+    >
+      <span className="rounded-full bg-[#0c192e]/90 px-2.5 py-1 text-center text-xs font-semibold text-white group-hover:bg-[#0c192e] group-hover:underline">
+        Watch video
+      </span>
+    </a>
+  );
+}
+
 interface PhotoGalleryProps {
   photos: Photo[];
   compact: boolean;
@@ -213,27 +232,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
               <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-[#0c192e]/90 px-3 py-1 text-xs font-semibold">
                 {photo.isStartingPoint ? 'Starting point' : photo.isSteal ? <span className="text-[#ffdb98]">★ Steal</span> : 'Fun post'}
               </span>
-              {photo.videoUrl && (
-                <a
-                  aria-label={`Watch video by ${photo.uploaderName}`}
-                  href={photo.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors group"
-                >
-                  <div className="w-20 h-20 rounded-full bg-[#0f7c3a] flex items-center justify-center group-hover:bg-[#0d6930] transition-colors">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="white"
-                      className="w-10 h-10 ml-1"
-                    >
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  </div>
-                </a>
-              )}
+              <PostVideoLink photo={photo} />
             </div>
             <div className="p-4">
               <p className="text-white/90 text-sm">
@@ -327,26 +326,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
             </div>
             <div className="relative">
               <SightingImage key={selectedPhoto.id} photo={selectedPhoto} />
-              {selectedPhoto.videoUrl && (
-                <a
-                  aria-label={`Watch video by ${selectedPhoto.uploaderName}`}
-                  href={selectedPhoto.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors group"
-                >
-                  <div className="w-24 h-24 rounded-full bg-[#0f7c3a] flex items-center justify-center group-hover:bg-[#0d6930] transition-colors">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="white"
-                      className="w-12 h-12 ml-1"
-                    >
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  </div>
-                </a>
-              )}
+              <PostVideoLink photo={selectedPhoto} />
             </div>
             <div className="p-6">
               {adminToken && (
