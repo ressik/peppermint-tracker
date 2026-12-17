@@ -85,7 +85,12 @@ export default function Home() {
       </section>
       <section className="wrap sightings" aria-labelledby="gallery-title">
         <div className="gallery-heading">
-          <h2 id="gallery-title">Recent sightings</h2>
+          <div>
+            <h2 id="gallery-title">Recent sightings</h2>
+            <Link href="/peppermint-art" className="text-sm text-[#ffdb98] underline underline-offset-4">
+              See all 50 Peppermint illustrations
+            </Link>
+          </div>
           <div className="view" role="group" aria-label="Gallery layout">
             <button
               aria-label="Grid view"

@@ -6,6 +6,7 @@ import PersonalNameModal from './PersonalNameModal';
 import Reactions from './Reactions';
 import PostEditor from './PostEditor';
 import SightingImage from './SightingImage';
+import { cycleFunPostArt } from '@/lib/funPostArt';
 import { moderate } from '@/lib/moderation';
 import { Photo } from '@/lib/types';
 import { isMine, postComment, toggleReaction, useFeed } from '@/lib/season';
@@ -191,6 +192,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
   }
 
   const currentLocation = photos.find((photo) => photo.isSteal);
+  const funPostImages = cycleFunPostArt(photos);
 
   return (
     <>
@@ -228,7 +230,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
             onClick={() => selectPhoto(photo.id)}
           >
             <div className="relative aspect-square overflow-hidden gallery-image-inner transition-transform duration-300 ease-in-out">
-              <SightingImage photo={photo} variant={compact ? 'list' : 'grid'} />
+              <SightingImage photo={photo} funPostImage={funPostImages.get(photo.id)} variant={compact ? 'list' : 'grid'} />
               <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-[#0c192e]/90 px-3 py-1 text-xs font-semibold">
                 {photo.isStartingPoint ? 'Starting point' : photo.isSteal ? <span className="text-[#ffdb98]">★ Steal</span> : 'Fun post'}
               </span>
@@ -325,7 +327,7 @@ export default function PhotoGallery({ photos, compact, adminToken, onExpired }:
               </button>
             </div>
             <div className="relative">
-              <SightingImage key={selectedPhoto.id} photo={selectedPhoto} />
+              <SightingImage key={selectedPhoto.id} photo={selectedPhoto} funPostImage={funPostImages.get(selectedPhoto.id)} />
               <PostVideoLink photo={selectedPhoto} />
             </div>
             <div className="p-6">
