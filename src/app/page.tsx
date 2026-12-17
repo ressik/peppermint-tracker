@@ -85,12 +85,7 @@ export default function Home() {
       </section>
       <section className="wrap sightings" aria-labelledby="gallery-title">
         <div className="gallery-heading">
-          <div>
-            <h2 id="gallery-title">Recent sightings</h2>
-            <Link href="/peppermint-art" className="text-sm text-[#ffdb98] underline underline-offset-4">
-              See all 50 Peppermint illustrations
-            </Link>
-          </div>
+          <h2 id="gallery-title">Recent sightings</h2>
           <div className="view" role="group" aria-label="Gallery layout">
             <button
               aria-label="Grid view"
@@ -149,6 +144,11 @@ export default function Home() {
             <PhotoGallery adminToken={adminToken} onExpired={() => setAdminToken(null)} compact={compact} photos={photos.slice(0, displayedCount)} />
           </InfiniteScroll>
         )}
+        <div className="mt-8 text-center">
+          <Link href="/peppermint-art" className="text-sm text-[#ffdb98] underline underline-offset-4">
+            See all 50 Peppermint illustrations
+          </Link>
+        </div>
       </section>
 
       {isUploadOpen && (
