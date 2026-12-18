@@ -1,6 +1,7 @@
+import { doc, getDocFromServer } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import { app } from './firebase';
-import { emulate, identity } from './season';
+import { emulate, identity, records } from './season';
 
 const functions = getFunctions(app);
 if (emulate && typeof window !== 'undefined') {
@@ -17,5 +18,13 @@ type Request =
 export async function moderate(request: Request) {
   await identity();
   const call = httpsCallable<Request, true | { token: string; duration: number }>(functions, 'moderate');
-  return (await call(request)).data;
+  const result = await call(request);
+  // Older deployments accept combined edits but silently discard the caption.
+  if (request.action === 'edit' && request.caption !== undefined && request.isSteal !== undefined) {
+    const post = await getDocFromServer(doc(records('photos'), request.id));
+    if (post.data()?.caption !== request.caption) {
+      throw new Error('The location may have changed, but the caption did not save. Check the Firebase moderate deployment.');
+    }
+  }
+  return result.data;
 }

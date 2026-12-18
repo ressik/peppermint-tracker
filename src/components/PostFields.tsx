@@ -15,6 +15,7 @@ export default function PostFields({
   disabled: boolean;
   editing?: boolean;
 }) {
+  const AddressField = editing ? 'textarea' : 'input';
   return (
     <>
       <fieldset disabled={disabled} aria-describedby="post-hint">
@@ -54,18 +55,20 @@ export default function PostFields({
           >
             Street address *
           </label>
-          <input
+          <AddressField
             id="post-address"
-            type="text"
-            maxLength={250}
+            rows={editing ? 2 : undefined}
+            maxLength={editing ? 300 : 250}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             disabled={disabled}
-            required
+            required={!editing}
             className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/70 focus:outline-hidden focus:border-[#ffd700]"
             placeholder="123 Main St"
           />
-          <p className="text-xs text-white/70 mt-1">West Jordan, UT 84081</p>
+          <p className="text-xs text-white/70 mt-1">
+            {editing ? 'Include the house number and street. West Jordan, UT 84081 is added if omitted.' : 'West Jordan, UT 84081'}
+          </p>
         </div>
       )}
     </>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { moderate } from '@/lib/moderation';
-import { postLocation, streetAddress } from '@/lib/postLocation';
+import { missingStreet, postLocation, streetAddress, suggestFromPin } from '@/lib/postLocation';
 import type { Photo } from '@/lib/types';
 import PostFields from './PostFields';
 
@@ -21,23 +21,45 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
   const [address, setAddress] = useState('');
   const [caption, setCaption] = useState('');
   const originalCaption = photo.caption ?? '';
-  const original = streetAddress(photo.address ?? '');
+  const original = photo.address ?? '';
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupNote, setLookupNote] = useState('');
+
+  async function checkPin() {
+    if (photo.latitude == null || photo.longitude == null) return;
+    setLookingUp(true);
+    setError('');
+    try {
+      const suggestion = await suggestFromPin(address, photo.latitude, photo.longitude);
+      if (suggestion) {
+        setAddress(suggestion);
+        setLookupNote('Check the suggested street before saving. The pin may be approximate.');
+      } else {
+        setLookupNote('No matching street found. Enter the street manually.');
+      }
+    } catch {
+      setLookupNote('Could not check the map pin. Enter the street manually.');
+    } finally {
+      setLookingUp(false);
+    }
+  }
 
   function startEditing() {
     setIsSteal(!!photo.isSteal);
     setAddress(original);
+    setLookupNote('');
     setCaption(originalCaption);
     setError('');
     setSaved(false);
     setEditing(true);
   }
 
-  const locationChanged = isSteal !== !!photo.isSteal || (isSteal && streetAddress(address) !== original);
+  const locationChanged = isSteal !== !!photo.isSteal || (isSteal && streetAddress(address) !== streetAddress(original));
   const captionChanged = caption.trim() !== originalCaption.trim();
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || lookingUp) return;
     setSaving(true);
     setError('');
     try {
@@ -54,8 +76,17 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
         onExpired();
         alert('Admin access expired. Unlock again to edit this post.');
       } else {
-        setError(!code && err instanceof Error ? err.message
-          : 'Could not confirm the edit. Check the post before trying again.');
+        const message = err instanceof Error ? err.message : '';
+        if (code === 'functions/invalid-argument' && (message === 'Invalid deletion target.' ||
+            (captionChanged && !locationChanged && message === 'Invalid post type or location.'))) {
+          setError('The server does not support this edit yet. Deploy the updated Firebase moderate function.');
+        } else if (code === 'functions/not-found') {
+          setError('Post or editing service unavailable. Refresh to check the post.');
+        } else if (message && (!code || code === 'functions/invalid-argument')) {
+          setError(message);
+        } else {
+          setError(`Save could not be verified (${code ?? 'unknown error'}). Check your connection and refresh the post.`);
+        }
       }
     } finally {
       setSaving(false);
@@ -98,14 +129,26 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
         />
       </label>
       <PostFields editing isSteal={isSteal} setIsSteal={setIsSteal}
-        address={address} setAddress={setAddress} disabled={saving} />
+        address={address} setAddress={value => { setAddress(value); setLookupNote(''); }}
+        disabled={saving || lookingUp} />
+      {isSteal && missingStreet(address) && (
+        <div className="space-y-2 text-sm text-amber-200">
+          <p>The street name is missing. You can still edit the caption without changing the address.</p>
+          {photo.latitude != null && photo.longitude != null && !locationChanged && (
+            <button type="button" disabled={saving || lookingUp} onClick={checkPin} className="underline">
+              {lookingUp ? 'Checking…' : 'Look up street from map pin'}
+            </button>
+          )}
+        </div>
+      )}
+      {isSteal && lookupNote && <p role="status" className="text-sm text-amber-200">{lookupNote}</p>}
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       <div className="flex gap-3 text-sm">
-        <button type="submit" disabled={saving || unchanged || (isSteal && !address.trim())}
+        <button type="submit" disabled={saving || lookingUp || unchanged || (locationChanged && isSteal && !address.trim())}
           className="rounded-full bg-[#ff7976] px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">
           {saving ? 'Saving…' : 'Save changes'}
         </button>
-        <button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
+        <button type="button" disabled={saving || lookingUp} onClick={() => setEditing(false)}>Cancel</button>
       </div>
     </form>
   );
