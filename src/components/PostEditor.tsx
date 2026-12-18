@@ -19,15 +19,21 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
   const [error, setError] = useState('');
   const [isSteal, setIsSteal] = useState(false);
   const [address, setAddress] = useState('');
+  const [caption, setCaption] = useState('');
+  const originalCaption = photo.caption ?? '';
   const original = streetAddress(photo.address ?? '');
 
   function startEditing() {
     setIsSteal(!!photo.isSteal);
     setAddress(original);
+    setCaption(originalCaption);
     setError('');
     setSaved(false);
     setEditing(true);
   }
+
+  const locationChanged = isSteal !== !!photo.isSteal || (isSteal && streetAddress(address) !== original);
+  const captionChanged = caption.trim() !== originalCaption.trim();
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -35,8 +41,11 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
     setSaving(true);
     setError('');
     try {
-      const location = await postLocation(isSteal, address);
-      await moderate({ action: 'edit', token, id: photo.id, ...location });
+      const location = locationChanged ? await postLocation(isSteal, address) : {};
+      await moderate({
+        action: 'edit', token, id: photo.id, ...location,
+        ...(captionChanged ? { caption: caption.trim() } : {}),
+      });
       setEditing(false);
       setSaved(true);
     } catch (err) {
@@ -74,9 +83,20 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
     );
   }
 
-  const unchanged = isSteal === !!photo.isSteal && (!isSteal || streetAddress(address) === original);
+  const unchanged = !locationChanged && !captionChanged;
   return (
     <form onSubmit={save} className="mb-4 space-y-3 rounded-xl bg-white/5 p-3">
+      <label className="block text-sm font-medium text-white/80">
+        Caption
+        <textarea
+          rows={3}
+          maxLength={2000}
+          value={caption}
+          onChange={event => setCaption(event.target.value)}
+          disabled={saving}
+          className="mt-1 block w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-base text-white focus:border-[#ffd700]"
+        />
+      </label>
       <PostFields editing isSteal={isSteal} setIsSteal={setIsSteal}
         address={address} setAddress={setAddress} disabled={saving} />
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}

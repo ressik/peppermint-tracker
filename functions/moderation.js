@@ -50,19 +50,29 @@ export const moderate = onCall({ maxInstances: 2, secrets: [password] }, async (
       throw new HttpsError('invalid-argument', 'Invalid post or comment ID.');
     }
     if (action === 'edit') {
-      const { isSteal, address, latitude, longitude } = data;
-      if (typeof isSteal !== 'boolean' || (isSteal && (
-        typeof address !== 'string' || !address.trim() || address.length > 300 ||
-        !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
-        !Number.isFinite(longitude) || Math.abs(longitude) > 180
-      ))) {
-        throw new HttpsError('invalid-argument', 'Invalid post type or location.');
+      const changes = {};
+      if ('caption' in data) {
+        if (typeof data.caption !== 'string' || data.caption.length > 2000) {
+          throw new HttpsError('invalid-argument', 'Invalid caption.');
+        }
+        changes.caption = data.caption.trim();
+      }
+      if ('isSteal' in data || !('caption' in data)) {
+        const { isSteal, address, latitude, longitude } = data;
+        if (typeof isSteal !== 'boolean' || (isSteal && (
+          typeof address !== 'string' || !address.trim() || address.length > 300 ||
+          !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+          !Number.isFinite(longitude) || Math.abs(longitude) > 180
+        ))) {
+          throw new HttpsError('invalid-argument', 'Invalid post type or location.');
+        }
+        Object.assign(changes, isSteal
+          ? { isSteal, address: address.trim(), latitude, longitude }
+          : { isSteal, address: '', latitude: null, longitude: null });
       }
       const target = db.doc(season + '/photos/' + id);
       if (!(await tx.get(target)).exists) throw new HttpsError('not-found', 'Post removed.');
-      tx.update(target, isSteal
-        ? { isSteal, address: address.trim(), latitude, longitude }
-        : { isSteal, address: '', latitude: null, longitude: null });
+      tx.update(target, changes);
       return true;
     }
     if (action !== 'delete' || !['photos', 'comments'].includes(kind)) {

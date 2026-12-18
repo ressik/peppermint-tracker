@@ -17,8 +17,10 @@ service account. Never put private keys or service account JSON in the client.
 ## Private moderation
 
 Tap the homepage moon ten times with less than 2.5 seconds between taps.
-Enter the password and open a sighting to delete the post or individual
-comments. Confirm each deletion. Replies survive individual comment deletions.
+Enter the password and open a sighting. Choose **Edit post** to change or
+clear the caption, adjust the post type or correct the address, then choose
+**Save changes**. Caption-only edits preserve the location and post time.
+You can also delete the post or individual comments. Confirm each deletion. Replies survive individual comment deletions.
 Post deletion queues cleanup of the pictures, comments and reactions. External
 videos and copies already downloaded or cached are outside the app's control.
 
@@ -37,7 +39,7 @@ To rotate the password, repeat the secret command and redeploy the functions.
 
 Only the most recent unlock is valid. The server checks a random session token,
 the browser's anonymous Firebase identity and a five-minute deadline on each
-deletion. The tab keeps the token in memory. Refreshing clears it. Use **Lock
+edit or deletion. The tab keeps the token in memory. Refreshing clears it. Use **Lock
 admin** to revoke it immediately. Five consecutive failed attempts less than
 a minute apart pause unlocks for one minute across all devices.
 

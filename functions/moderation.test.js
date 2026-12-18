@@ -118,7 +118,7 @@ test('Photo cleanup removes both sizes, reactions and comments. Comment cleanup 
   assert.deepEqual(markers, [root + 'removed/comments_' + id]);
 });
 
-test('Admin edits only the type and location and clears coordinates for fun posts', async t => {
+test('Admin edits caption, type and location and clears coordinates for fun posts', async t => {
   const writes = setup(t);
   const { token } = await unlock();
   const location = { isSteal: true, address: '1 Test St, West Jordan, UT 84081',
@@ -132,7 +132,7 @@ test('Admin edits only the type and location and clears coordinates for fun post
   await edit({ isSteal: false });
   const path = root + 'photos/' + id;
   assert.deepEqual(writes, [
-    [path, location],
+    [path, { ...location, caption: 'changed' }],
     [path, { ...location, ...correction }],
     [path, { isSteal: false, address: '', latitude: null, longitude: null }],
   ]);
@@ -154,4 +154,26 @@ test('Invalid locations and expired or missing admin access cannot edit posts', 
   now += 300000;
   await assert.rejects(edit({}), denied);
   assert.deepEqual(writes, []);
+});
+
+test('Caption-only edits preserve location and require an active admin session', async t => {
+  const writes = setup(t);
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  const { token } = await unlock();
+  const edit = caption => moderate.run({ auth, data: { action: 'edit', token, id, caption } });
+  for (const invalid of [null, 42, {}, 'a'.repeat(2001)]) {
+    await assert.rejects(edit(invalid), { code: 'invalid-argument' });
+  }
+  await edit('  Praeters for the win with some help  ');
+  await edit('a'.repeat(2000));
+  await edit('');
+  now += 300000;
+  await assert.rejects(edit('expired'), denied);
+  const path = root + 'photos/' + id;
+  assert.deepEqual(writes, [
+    [path, { caption: 'Praeters for the win with some help' }],
+    [path, { caption: 'a'.repeat(2000) }],
+    [path, { caption: '' }],
+  ]);
 });
