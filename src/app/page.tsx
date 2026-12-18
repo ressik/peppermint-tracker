@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import PhotoGallery from '@/components/PhotoGallery';
@@ -80,7 +80,7 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <Peppermint />
+          <div className="mascot" aria-hidden="true" />
         </div>
       </section>
       <section className="wrap sightings" aria-labelledby="gallery-title">
@@ -155,36 +155,5 @@ export default function Home() {
         <UploadModal onClose={() => setIsUploadOpen(false)} onUpload={savePhoto} />
       )}
     </>
-  );
-}
-
-function Peppermint() {
-  const taps = useRef(0);
-  const greeting = useRef<HTMLDialogElement>(null);
-
-  function tapBeak() {
-    taps.current += 1;
-    if (taps.current === 10) {
-      taps.current = 0;
-      greeting.current?.showModal();
-    }
-  }
-
-  return (
-    <div className="mascot">
-      <button type="button" aria-label="Peppermint's beak" className="beak" onClick={tapBeak} />
-      <dialog
-        ref={greeting}
-        aria-labelledby="greeting-title"
-        className="m-auto w-[min(90vw,320px)] rounded-2xl border border-white/15 bg-[#12243e] p-6 text-center text-white backdrop:bg-black/70"
-      >
-        <h2 id="greeting-title" className="text-3xl">hi Loni</h2>
-        <form method="dialog" className="mt-5">
-          <button className="rounded-full bg-[#ff676b] px-5 py-2 font-semibold text-slate-950">
-            Close
-          </button>
-        </form>
-      </dialog>
-    </div>
   );
 }
