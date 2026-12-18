@@ -192,6 +192,8 @@ h3 {
   background: #29446d;
 }
 .mascot {
+  z-index: 1;
+  pointer-events: none;
   background:
     url(/peppermint.webp) center/contain no-repeat,
     radial-gradient(ellipse 29% 3% at 50% 97%, #1c426ba8, transparent);
@@ -201,6 +203,22 @@ h3 {
   transform: translateX(-50%);
   height: 75%;
   aspect-ratio: 1;
+}
+.mascot dialog {
+  pointer-events: auto;
+}
+.beak {
+  pointer-events: auto;
+  position: absolute;
+  left: 51%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: max(44px, 13%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .winter::after {
   content: '';
