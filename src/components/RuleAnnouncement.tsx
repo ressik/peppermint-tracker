@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Candy } from 'lucide-react';
 import { hadSessionOnArrival, season } from '@/lib/season';
 
 const seenKey = `peppermint-announcement:${season}`;
 // Increment when replacing the announcement. New visitors start at the current version.
-const version = 1;
+const version = 2;
 
 function markSeen() {
   try {
@@ -49,15 +48,22 @@ export default function RuleAnnouncement() {
   return (
     <dialog ref={dialog} onClose={markSeen} aria-labelledby="rule-title"
       className="card-christmas m-auto w-[90%] max-w-md p-6 text-center text-white shadow-2xl backdrop:bg-black/70 sm:p-8">
-      <Candy aria-hidden="true" className="mx-auto mb-3 text-[#ffdb98]" size={36} />
-      <h2 id="rule-title" className="text-2xl font-semibold">Caught stealing Peppermint?</h2>
+      <h2 id="rule-title" className="text-2xl font-semibold">
+        <span aria-hidden="true" className="mb-3 block text-4xl">🚑</span>
+        Peppermint Is Feeling a Little Deflated
+      </h2>
       <p className="mt-3 text-white/90">
-        We’ve cut the wait from 12 hours to <strong className="text-[#ffdb98]">6 hours</strong> before
-        you can try to steal him from the same person again. Already waiting? Count from when you were caught.
+        Poor Peppermint has suffered a broken electrical cord and is currently unable to inflate.
+        He’s resting comfortably (and very flat) while awaiting his replacement tomorrow.
       </p>
       <p className="mt-3 text-white/90">
-        If someone else steals Peppermint first, you can try at their house right away.
+        Our medical team will get the new Peppermint tagged and game-ready as soon as possible!
       </p>
+      <p className="mt-3 text-white/90">
+        In the meantime, <strong className="text-[#ffdb98]">Peppermint is still fair game for stealing!</strong>{' '}
+        Just be gentle with our little patient. ❤️
+      </p>
+      <p className="mt-3 italic">Prognosis: A full recovery is expected.</p>
       <form method="dialog" className="mt-6">
         <button className="rounded-full bg-[#ffdb98] px-8 py-2.5 font-semibold text-[#0c192e] hover:bg-white">
           Got it!
