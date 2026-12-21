@@ -97,3 +97,39 @@ profile. Verify that a steal appears on the map and leaderboard.
    other registered devices. Do not test with real neighbors subscribed.
 5. After cutover retire unused Supabase settings in Vercel and cloud tasks
    once rollback is no longer needed. Existing history stays in Supabase.
+
+## Christmas QR gift tags
+
+The household workshop lives at `/qrgifts/admin`. Before releasing the web
+changes, set a separate random parent password (at least 16 characters) at
+the Firebase CLI prompt and deploy the callable function. The existing
+Firestore rules deny browser access to the top-level `qrGifts` and
+`qrGiftSessions` collections. Keep those rules in place.
+
+```sh
+firebase functions:secrets:set QR_GIFTS_PASSWORD --project peppermintpals
+firebase deploy --only functions:peppermint:qrGifts --project peppermintpals
+```
+
+Parents share one list of up to 500 gifts. Sign out before handing a device
+to a child. Sessions last 30 minutes. Save a date and time in the displayed
+device time zone. Until then, scans stay locked. The saved time applies to
+all tags, including new ones. Use **Lock all** before adding next year's gifts.
+Anyone with a tag link can see its recipient after unlock. Use first names.
+Locking again cannot retract names already seen.
+
+For printer apps such as Labelnize, choose **Download QR Sticker** on a gift.
+Import the square PNG as an image and keep its white border intact. The image
+contains only the QR code and tag number. Test one print with a phone camera
+before printing the rest.
+
+For browser printing, print one test tag on 2 × 2 inch stock at actual size with browser headers
+and footers off. Stickers always point to `https://peppermintpals.com/qrgifts?code=…`,
+including those printed from development builds. Check the tag number
+against the list before attaching it. Editing preserves the sticker and
+deleting permanently disables it.
+
+For local testing use the existing emulator setup with a dummy
+`QR_GIFTS_PASSWORD` in `functions/.secret.local`. Replace the production origin
+in the generated link with the local origin when testing. Run the server
+tests with `node --test functions/*.test.js`.

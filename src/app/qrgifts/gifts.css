@@ -1,0 +1,316 @@
+.gifts {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    url(/gift-night.svg) center bottom / max(100%, 850px) auto no-repeat,
+    radial-gradient(circle at 20% 35%, #fffa 1.4px, transparent 2px) 0 0/113px 143px,
+    radial-gradient(circle at 66% 74%, #fff8 1px, transparent 2px) 0 0/87px 107px,
+    radial-gradient(circle at 55% 5%, #fffc 2px, transparent 3px) 0 0/219px 193px,
+    linear-gradient(#08182f, #184468 65%, #84b4cd);
+  padding: 30px 16px 24px;
+  gap: 32px;
+}
+.gifts header a,
+.parents,
+.gifts button,
+.workshop h2,
+.gifts .row,
+.workshop form,
+.workshop article {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gifts header a {
+  font: 700 24px var(--serif);
+  letter-spacing: -0.04em;
+}
+.gifts header svg {
+  color: #ffda8d;
+}
+.parents {
+  margin-top: auto;
+  background: #0d2843;
+  padding: 10px 19px;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tag,
+.workshop section {
+  color-scheme: light;
+  color: #18344a;
+  background: #fff9eb;
+  box-shadow: 0 20px 60px #03142555;
+  border-radius: 26px;
+}
+.tag {
+  margin: auto 0 0;
+  width: min(100%, 470px);
+  text-align: center;
+  padding: 42px clamp(24px, 6vw, 48px) 30px;
+  border: 9px solid transparent;
+  background:
+    linear-gradient(#fff9eb, #fff9eb) padding-box,
+    repeating-linear-gradient(-45deg, #bf2f38 0 12px, #fff9eb 12px 24px) border-box;
+}
+.parcel {
+  position: relative;
+  height: 170px;
+  background: url(/peppermint.webp) calc(50% - 26px) center/auto 100% no-repeat;
+}
+.parcel span,
+.parcel b {
+  position: absolute;
+  left: 12%;
+  top: 32%;
+  color: #e4a125;
+  font-size: 31px;
+}
+.parcel b {
+  left: 69%;
+  top: 7%;
+  font-size: 22px;
+}
+.parcel i {
+  position: absolute;
+  bottom: 0;
+  left: 52%;
+  width: 83px;
+  height: 72px;
+  background: linear-gradient(90deg, #af2033 40%, #ffce65 40% 60%, #cf3840 60%);
+  border-radius: 5px;
+  transform: rotate(6deg);
+  box-shadow: inset 0 20px #61133055;
+}
+.parcel i:before,
+.parcel i:after {
+  position: absolute;
+  content: '';
+  left: -5px;
+  top: -3px;
+  width: 93px;
+  height: 17px;
+  background: linear-gradient(90deg, #e94142 40%, #ffe18a 40% 60%, #ef494a 60%);
+  border-radius: 4px;
+}
+.parcel i:after {
+  width: 33px;
+  height: 26px;
+  top: -28px;
+  left: 12px;
+  background: none;
+  border: 7px solid #edaa2f;
+  border-radius: 50% 50% 0 50%;
+  box-shadow:
+    24px -1px 0 -6px #fff9eb,
+    24px -1px #edaa2f;
+  z-index: -1;
+}
+.seal {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: #176151;
+  color: white;
+  border: 3px solid #fff9eb;
+  border-radius: 50%;
+  position: relative;
+  margin: -25px auto 20px;
+}
+.seal svg {
+  width: 18px;
+}
+.tag small {
+  font-weight: 780;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: #19624f;
+  font-size: 12px;
+}
+.tag h1 {
+  font-size: clamp(36px, 7vw, 54px);
+  line-height: 1.03;
+  color: #ad2333;
+  margin: 10px 0 16px;
+  overflow-wrap: anywhere;
+}
+.tag p {
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.flourish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #ce9428;
+  margin-top: 20px;
+}
+.flourish:before,
+.flourish:after {
+  content: '';
+  height: 1px;
+  width: 54px;
+  background: #d5b777;
+}
+.gifts button {
+  background: #ad2333;
+  color: white;
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-weight: 640;
+  justify-content: center;
+  font-size: 15px;
+}
+.gifts button:hover {
+  background: #851c29;
+}
+.gifts button:disabled {
+  opacity: 0.6;
+}
+.gifts button svg {
+  width: 17px;
+  height: 17px;
+}
+.gifts button.quiet {
+  background: #e4eddf;
+  color: #124f42;
+}
+.gifts button.quiet:hover {
+  background: #cadfc9;
+}
+.tag button {
+  width: 100%;
+  margin-top: 18px;
+}
+.gifts label {
+  display: block;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  flex: 1;
+  min-width: min(190px, 100%);
+}
+.gifts input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  background: white;
+  color: #14344a;
+  font-size: 16px;
+  border: 1px solid #b7b7aa;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.login h1 {
+  font-size: 39px;
+  margin-bottom: 28px;
+}
+.gifts [role='status']:not(:empty) {
+  position: sticky;
+  top: 6px;
+  background: #deffef;
+  color: #154233;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 14px 0;
+  z-index: 1;
+}
+.gifts .problem[role='status']:not(:empty) {
+  color: #821723;
+  background: #ffe1de;
+}
+.workshop {
+  width: min(100%, 900px);
+  min-width: 0;
+}
+.workshop section {
+  padding: clamp(18px, 4vw, 30px);
+  margin-top: 20px;
+}
+.workshop h1 {
+  font-size: clamp(26px, 5vw, 42px);
+  margin-right: auto;
+}
+.workshop h2 {
+  font-size: 25px;
+  color: #165749;
+  margin-right: auto;
+}
+.workshop h3 {
+  font-size: 22px;
+}
+.workshop p {
+  margin-top: 8px;
+}
+.workshop form {
+  margin-top: 16px;
+  align-items: end;
+}
+.workshop article {
+  margin-top: 16px;
+  border-top: 1px solid #deceaf;
+  padding-top: 16px;
+}
+.workshop article > div:first-of-type {
+  flex: 1;
+  min-width: 110px;
+  overflow-wrap: anywhere;
+}
+.sticker {
+  background: white;
+  color: black;
+  text-align: center;
+  padding-bottom: 6px;
+  border-radius: 10px;
+}
+.labels {
+  display: none;
+}
+@page giftTag {
+  size: 2in 2in;
+  margin: 0;
+}
+@media print {
+  body:has(.gifts),
+  .gifts {
+    display: block;
+    background: white;
+    padding: 0;
+    min-height: 0;
+  }
+  .gifts > :not(.labels) {
+    display: none;
+  }
+  .labels {
+    display: block;
+  }
+  .labels .sticker {
+    page: giftTag;
+    width: 2in;
+    height: 2in;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    break-inside: avoid;
+    padding: 0;
+    font: bold 12pt/1 Arial;
+  }
+  .labels .sticker + .sticker {
+    break-before: page;
+  }
+  .labels svg {
+    width: 1.75in;
+    height: 1.75in;
+  }
+}
+.workshop .schedule label {
+  min-width: min(270px, 100%);
+}

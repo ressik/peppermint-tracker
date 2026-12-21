@@ -1,12 +1,7 @@
 import { doc, getDocFromServer } from 'firebase/firestore';
-import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
-import { app } from './firebase';
-import { emulate, identity, records } from './season';
-
-const functions = getFunctions(app);
-if (emulate && typeof window !== 'undefined') {
-  connectFunctionsEmulator(functions, '127.0.0.1', 5001);
-}
+import { httpsCallable } from 'firebase/functions';
+import { functions } from './functions';
+import { identity, records } from './season';
 
 type Request =
   | { action: 'unlock'; password: string }

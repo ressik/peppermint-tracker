@@ -3,6 +3,7 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import './globals.css';
+import TrackerOnly from '@/components/TrackerOnly';
 import Navigation from '@/components/Navigation';
 import RuleAnnouncement from '@/components/RuleAnnouncement';
 
@@ -29,12 +30,16 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased min-h-screen">
-        <Navigation />
-        <RuleAnnouncement />
+        <TrackerOnly>
+          <Navigation />
+          <RuleAnnouncement />
+        </TrackerOnly>
         <main>{children}</main>
-        <footer className="wrap">
-          Bloomfield Heights <span>✦</span> Holiday Heist 2026
-        </footer>
+        <TrackerOnly>
+          <footer className="wrap">
+            Bloomfield Heights <span>✦</span> Holiday Heist 2026
+          </footer>
+        </TrackerOnly>
       </body>
     </html>
   );

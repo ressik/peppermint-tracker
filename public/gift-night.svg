@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" fill="#103450">
+ <defs>
+  <g id="fir"><path d="M0 0L-42 98L-27 94L-66 168L-44 162L-90 250Q0 224 90 250L44 162L66 168L27 94L42 98Z"/>
+  <path fill="#adddec" opacity=".46" d="M0 0L-42 98L-3 67L42 98L12 32L18 64L-6 42ZM-27 94L-66 168L-18 133L-29 135L-5 110L-36 128ZM-44 162L-90 250L-32 196L-51 204Z"/></g>
+  <g id="grove"><use href="#fir" x="20" y="40"/><use href="#fir" transform="translate(203 128) scale(.83)"/><use href="#fir" transform="translate(330 218) scale(.55)"/><use href="#fir" transform="translate(435 245) scale(.43)"/>
+  <path d="M0 227Q240 270 528 345H0Z"/>
+  <g fill="#0b243a"><use href="#fir" transform="translate(117 112) scale(1.08)"/><use href="#fir" transform="translate(270 220) scale(.76)"/><use href="#fir" transform="translate(16 190) scale(.9)"/></g></g>
+ </defs>
+ <use href="#grove"/><use href="#grove" transform="translate(1440 -12) scale(-1 1)"/>
+ <path fill="#5683a4" d="M0 350Q350 240 800 360Q1220 400 1440 282V420H0Z"/>
+ <path fill="#99bfd6" d="M0 330Q360 430 920 343Q1250 288 1440 335V420H0Z"/>
+ <path fill="#d5e9f2" d="M0 310Q300 305 690 391Q1100 440 1440 336V420H0Z"/>
+</svg>

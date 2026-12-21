@@ -51,3 +51,4 @@ export const newPeppermintPhoto = onDocumentCreated(
 );
 
 export { moderate, cleanupRemoved } from './moderation.js';
+export { qrGifts } from './gifts.js';
