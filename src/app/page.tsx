@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTenTaps } from '@/components/useTenTaps';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import PhotoGallery from '@/components/PhotoGallery';
@@ -26,6 +28,8 @@ function readLayout() {
 const subscribe = () => () => {};
 
 export default function Home() {
+  const router = useRouter();
+  const tapHouse = useTenTaps(() => router.push('/qrgifts'));
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [displayedCount, setDisplayedCount] = useState(PHOTOS_PER_PAGE);
@@ -55,6 +59,7 @@ export default function Home() {
   return (
     <>
       <section className="winter">
+        <button type="button" className="gift-house" aria-label="Left house" onClick={tapHouse} />
         <MoonAdmin token={adminToken} setToken={setAdminToken} />
         <div className="wrap">
           <div className="hero-copy">

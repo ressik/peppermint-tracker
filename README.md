@@ -100,6 +100,9 @@ profile. Verify that a steal appears on the map and leaderboard.
 
 ## Christmas QR gift tags
 
+Tap the left house in the homepage winter scene ten times to open `/qrgifts`.
+A pause longer than 2.5 seconds resets the count.
+
 The workshop at `/qrgifts/admin` uses the existing `MODERATION_PASSWORD`
 secret. Anyone who knows that password can access both admin areas. Each
 requires its own sign-in. After rotating the password, redeploy both

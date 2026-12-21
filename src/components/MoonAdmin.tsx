@@ -1,3 +1,4 @@
+import { useTenTaps } from './useTenTaps';
 import { useEffect, useRef, useState } from 'react';
 import { moderate } from '@/lib/moderation';
 
@@ -6,8 +7,6 @@ export default function MoonAdmin({ token, setToken }: {
   setToken: (value: string | null) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const taps = useRef(0);
-  const lastTap = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [deadline, setDeadline] = useState(0);
@@ -28,16 +27,10 @@ export default function MoonAdmin({ token, setToken }: {
     };
   }, [deadline, token, setToken]);
 
-  function tap() {
-    const now = performance.now();
-    taps.current = now - lastTap.current > 2500 ? 1 : taps.current + 1;
-    lastTap.current = now;
-    if (taps.current === 10) {
-      taps.current = 0;
-      setError('');
-      dialog.current?.showModal();
-    }
-  }
+  const tap = useTenTaps(() => {
+    setError('');
+    dialog.current?.showModal();
+  });
 
   async function unlock(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

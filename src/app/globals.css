@@ -103,19 +103,29 @@ nav [aria-current]::after {
   background: url(/winter.svg) center bottom/100% 100% no-repeat;
   overflow: hidden;
 }
-/* Follow the crescent at (1228, 100) in the 1440 × 500 winter.svg. */
+.gift-house,
 .moon {
   position: absolute;
   z-index: 2;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Follow the left house at (755, 325) in the 1440 × 500 winter.svg. */
+.gift-house {
+  left: calc(50% + min(2.43%, 42.54px));
+  top: 65%;
+  width: min(8.5%, 149px);
+  height: 16%;
+}
+/* Follow the crescent at (1228, 100) in the 1440 × 500 winter.svg. */
+.moon {
   top: 20%;
   left: calc(50% + min(35.28%, 617.4px));
   width: clamp(56px, 7%, 120px);
   height: 19%;
-  transform: translate(-50%, -50%);
   border-radius: 50%;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
 .winter .wrap {
   position: relative;
@@ -125,8 +135,11 @@ nav [aria-current]::after {
 }
 .hero-copy {
   position: relative;
-  z-index: 1;
   padding: 46px 0 70px;
+}
+.hero-copy > * {
+  position: relative;
+  z-index: 3;
 }
 .eyebrow,
 .page-head p {
@@ -361,6 +374,7 @@ footer span {
   }
 }
 @media (max-width: 950px) {
+  .gift-house { left: 50.9%; width: 9.86%; }
   .moon { left: 89%; }
   .wrap {
     width: 91%;
@@ -385,6 +399,12 @@ footer span {
   }
 }
 @media (max-width: 760px) {
+  .gift-house {
+    left: 17.93%;
+    top: 81.45%;
+    width: 15.56%;
+    height: 8.48%;
+  }
   .moon {
     left: 78.04%;
     top: 57.6%;
