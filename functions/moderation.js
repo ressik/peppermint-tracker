@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { defineSecret } from 'firebase-functions/params';
+import { adminPassword as password } from './adminPassword.js';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -8,7 +8,6 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 const season = 'seasons/2026';
 const denied = () => new HttpsError('permission-denied', 'Owner sign-in required.');
 
-const password = defineSecret('MODERATION_PASSWORD');
 const digest = value => createHash('sha256').update(value).digest();
 const duration = 5 * 60 * 1000;
 

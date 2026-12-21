@@ -1,9 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getFirestore } from 'firebase-admin/firestore';
-import { defineSecret } from 'firebase-functions/params';
+import { adminPassword as password } from './adminPassword.js';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-const password = defineSecret('QR_GIFTS_PASSWORD');
 const digest = (value) => createHash('sha256').update(value).digest();
 const denied = () => new HttpsError('permission-denied', 'Parent sign-in required.');
 const invalid = () => new HttpsError('invalid-argument', 'Check the gift details or date.');

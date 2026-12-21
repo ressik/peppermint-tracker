@@ -100,14 +100,16 @@ profile. Verify that a steal appears on the map and leaderboard.
 
 ## Christmas QR gift tags
 
-The household workshop lives at `/qrgifts/admin`. Before releasing the web
-changes, set a separate random parent password (at least 16 characters) at
-the Firebase CLI prompt and deploy the callable function. The existing
+The workshop at `/qrgifts/admin` uses the existing `MODERATION_PASSWORD`
+secret. Anyone who knows that password can access both admin areas. Each
+requires its own sign-in. After rotating the password, redeploy both
+`moderate` and `qrGifts` to pick up the new version.
+
+Deploy the gift function with the existing secret. The existing
 Firestore rules deny browser access to the top-level `qrGifts` and
 `qrGiftSessions` collections. Keep those rules in place.
 
 ```sh
-firebase functions:secrets:set QR_GIFTS_PASSWORD --project peppermintpals
 firebase deploy --only functions:peppermint:qrGifts --project peppermintpals
 ```
 
@@ -130,6 +132,6 @@ against the list before attaching it. Editing preserves the sticker and
 deleting permanently disables it.
 
 For local testing use the existing emulator setup with a dummy
-`QR_GIFTS_PASSWORD` in `functions/.secret.local`. Replace the production origin
+`MODERATION_PASSWORD` in `functions/.secret.local`. Replace the production origin
 in the generated link with the local origin when testing. Run the server
 tests with `node --test functions/*.test.js`.

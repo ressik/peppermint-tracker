@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getFirestore } from 'firebase-admin/firestore';
-import { qrGifts } from './index.js';
+import { moderate, qrGifts } from './index.js';
 
 const password = 'test-only-parent-password';
 const run = (data, uid) => qrGifts.run({ data, auth: uid ? { uid } : undefined });
 const denied = { code: 'permission-denied' };
 
 function setup(t) {
-  process.env.QR_GIFTS_PASSWORD = password;
+  process.env.MODERATION_PASSWORD = password;
   const db = getFirestore();
   const docs = new Map();
   const snapshot = (path) => ({ data: () => structuredClone(docs.get(path)) });
@@ -69,4 +69,14 @@ test('Parent access requires a password, matching session, and unexpired token',
   const next = await login();
   clock(160001 + next.duration);
   await assert.rejects(run({ action: 'delete', token: next.token }, 'parent'), denied);
+});
+
+test('The same password opens both dashboards but sessions stay separate', async (t) => {
+  setup(t);
+  const auth = { uid: 'parent' };
+  const gallery = await moderate.run({ auth, data: { action: 'unlock', password } });
+  const gifts = await run({ action: 'login', password }, auth.uid);
+  await assert.rejects(run({ action: 'list', token: gallery.token }, auth.uid), denied);
+  await assert.rejects(moderate.run({ auth, data: { action: 'lock', token: gifts.token } }), denied);
+  await run({ action: 'list', token: gifts.token }, auth.uid);
 });
