@@ -123,8 +123,10 @@ all tags, including new ones. Use **Lock all** before adding next year's gifts.
 Anyone with a tag link can see its recipient after unlock. Use first names.
 Locking again cannot retract names already seen.
 
-For printer apps such as Labelnize, choose **Download QR Sticker** on a gift.
-Import the square PNG as an image and keep its white border intact. The image
+On Android, tap **Share QR Sticker** on a gift and choose a printer app that
+accepts PNG images. If sharing is unavailable or your app (such as Labelnize)
+is missing from the share menu, tap **Download QR Sticker** and import the
+square PNG as an image in the app. Keep its white border intact. The image
 contains only the QR code and tag number. Test one print with a phone camera
 before printing the rest.
 

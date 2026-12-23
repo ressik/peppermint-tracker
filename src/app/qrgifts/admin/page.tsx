@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { QRCodeSVG } from 'qrcode.react';
-import { Download, Printer, Gift, Clock, LogOut } from 'lucide-react';
+import { Download, Share2, Printer, Gift, Clock, LogOut } from 'lucide-react';
 import { identity } from '@/lib/season';
 import { functions } from '@/lib/functions';
 
@@ -19,7 +19,8 @@ function localTime(time: number | null) {
   return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-async function downloadSticker(svg: SVGSVGElement | null | undefined, number: number) {
+async function exportSticker(button: HTMLButtonElement, number: number, share: boolean) {
+  const svg = button.closest('article')?.querySelector<SVGSVGElement>('.sticker svg');
   if (!svg) throw new Error('Missing QR code');
   // Rasterize at an integer number of pixels per module, including the white border.
   const size = svg.viewBox.baseVal.width * 12;
@@ -45,9 +46,18 @@ async function downloadSticker(svg: SVGSVGElement | null | undefined, number: nu
   const tag = String(number).padStart(3, '0');
   ctx.fillText('#' + tag, canvas.width / 2, size + 40);
 
+  const filename = 'peppermint-tag-' + tag + '.png';
+  if (share) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('PNG unavailable');
+    const file = new File([blob], filename, { type: 'image/png' });
+    await navigator.share({ files: [file] });
+    return;
+  }
+
   const link = document.createElement('a');
   link.href = canvas.toDataURL('image/png');
-  link.download = 'peppermint-tag-' + tag + '.png';
+  link.download = filename;
   link.click();
 }
 
@@ -182,6 +192,9 @@ export default function Parents() {
       </section>
     );
 
+  const canShare = typeof navigator.share === 'function' &&
+    navigator.canShare?.({ files: [new File([], 'tag.png', { type: 'image/png' })] });
+
   return (
     <>
       <fieldset disabled={busy} className="workshop">
@@ -280,7 +293,9 @@ export default function Parents() {
             )}
           </div>
           <p>
-            For Labelnize, download a sticker and import the PNG as an image. Keep the white border. For
+            {canShare && 'Tap Share QR Sticker and choose your printer app. If it isn’t listed, download the PNG and import it in the app. '}
+            {!canShare && 'Download the PNG and import it as an image in your printer app. '}
+            Keep the white border. For
             browser printing, use 2 × 2 inch labels at actual size. Only the code and tag number appear.
           </p>
           {list.gifts.map((gift) => (
@@ -298,12 +313,23 @@ export default function Parents() {
                 {gift.description}
               </div>
               <div className="row">
+                {canShare && (
+                  <button
+                    onClick={(event) => {
+                      exportSticker(event.currentTarget, gift.number, true).catch((error) => {
+                        if (error.name === 'AbortError') return;
+                        setNotice('');
+                        setError('Could not share the sticker. Download it and import it in your printer app.');
+                      });
+                    }}
+                  >
+                    <Share2 />
+                    Share QR Sticker
+                  </button>
+                )}
                 <button
                   onClick={(event) => {
-                    const svg = event.currentTarget
-                      .closest('article')
-                      ?.querySelector<SVGSVGElement>('.sticker svg');
-                    downloadSticker(svg, gift.number).catch(() => {
+                    exportSticker(event.currentTarget, gift.number, false).catch(() => {
                       setNotice('');
                       setError('Could not save the image. Try again or use Print.');
                     });
