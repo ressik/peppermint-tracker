@@ -4,7 +4,7 @@ import './gifts.css';
 
 export const metadata = {
   title: 'Christmas Gifts | Peppermint Pals',
-  description: 'Scan a gift tag to see who it’s for on Christmas morning.',
+  description: 'Scan a gift tag to see who it’s for once a parent unlocks it.',
   robots: { index: false, follow: false },
   referrer: 'no-referrer' as const,
 };

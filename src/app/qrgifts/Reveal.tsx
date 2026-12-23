@@ -6,9 +6,8 @@ import { functions } from '@/lib/functions';
 import { LockKeyhole, ScanLine, Sparkles } from 'lucide-react';
 
 type Result =
-  | { status: 'locked'; remaining: number | null }
   | { status: 'open'; recipient: string }
-  | { status: 'missing' | 'checking' | 'error' | 'start' };
+  | { status: 'locked' | 'missing' | 'checking' | 'error' | 'start' };
 const scan = httpsCallable<{ action: 'scan'; code: string }, Result>(functions, 'qrGifts');
 
 export default function Reveal({ code }: { code?: string }) {
@@ -22,8 +21,7 @@ export default function Reveal({ code }: { code?: string }) {
         const { data } = await scan({ action: 'scan', code: code! });
         if (!active) return;
         setResult(data);
-        if (data.status === 'locked')
-          timer = setTimeout(check, Math.min(60000, data.remaining ?? 60000));
+        if (data.status === 'locked') timer = setTimeout(check, 60000);
       } catch {
         if (active) setResult({ status: 'error' });
       }
@@ -49,7 +47,7 @@ export default function Reveal({ code }: { code?: string }) {
         <>
           <small>Santa’s orders</small>
           <h1>No peeking!</h1>
-          <p>Wait until Christmas morning to open this gift. Scan again then to see who it’s for!</p>
+          <p>Scan again when a parent unlocks the gift tags!</p>
         </>
       ) : result.status === 'open' ? (
         <>
@@ -62,7 +60,7 @@ export default function Reveal({ code }: { code?: string }) {
           <small>Christmas gift tags</small>
           <h1>Whose gift is it?</h1>
           <p>
-            Point your camera at the QR code on a present. Tap the link to find out on Christmas morning!
+            Point your camera at the QR code on a present. Tap the link to see if it’s unlocked!
           </p>
         </>
       ) : result.status === 'checking' ? (

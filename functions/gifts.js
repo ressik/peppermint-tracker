@@ -5,7 +5,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 const digest = (value) => createHash('sha256').update(value).digest();
 const denied = () => new HttpsError('permission-denied', 'Parent sign-in required.');
-const invalid = () => new HttpsError('invalid-argument', 'Check the gift details or date.');
+const invalid = () => new HttpsError('invalid-argument', 'Check the gift details.');
 const duration = 30 * 60 * 1000;
 
 function field(value, max) {
@@ -23,10 +23,8 @@ export const qrGifts = onCall({ maxInstances: 3, secrets: [password] }, async ({
     const state = (await list.get()).data();
     const gift = state?.gifts.find((item) => item.code === code);
     if (!gift) return { status: 'missing' };
-    const now = Date.now();
-    if (!state.unlockAt || now < state.unlockAt) {
-      return { status: 'locked', remaining: state.unlockAt ? state.unlockAt - now : null };
-    }
+    // Legacy schedules have no manual unlock flag and stay locked.
+    if (state.unlocked !== true) return { status: 'locked' };
     return { status: 'open', recipient: gift.recipient };
   }
 
@@ -66,17 +64,15 @@ export const qrGifts = onCall({ maxInstances: 3, secrets: [password] }, async ({
       }
     }
 
-    const state = (await tx.get(list)).data() ?? { gifts: [], next: 1, unlockAt: null, revision: 0 };
+    const state = (await tx.get(list)).data() ?? { gifts: [], next: 1, unlocked: false, revision: 0 };
     if (action === 'login') {
       tx.delete(attempts);
       tx.set(session, { hash: digest(login.token).toString('hex'), expires: now + duration });
     } else if (action !== 'list') {
       if (state.revision !== data.revision) throw new HttpsError('aborted', 'Refresh the gift list.');
-      if (action === 'schedule') {
-        const time = data.unlockAt;
-        if (time !== null && (!Number.isSafeInteger(time) || time <= 0 || time > 8640000000000000))
-          throw invalid();
-        state.unlockAt = time;
+      if (action === 'unlock' || action === 'lock') {
+        state.unlocked = action === 'unlock';
+        delete state.unlockAt;
       } else if (action === 'add' || action === 'edit' || action === 'delete') {
         const index = state.gifts.findIndex((item) => item.code === code);
         if (action !== 'add' && index < 0) throw invalid();
@@ -100,7 +96,7 @@ export const qrGifts = onCall({ maxInstances: 3, secrets: [password] }, async ({
       state.revision++;
       tx.set(list, state);
     }
-    return { ...login, gifts: state.gifts, unlockAt: state.unlockAt, revision: state.revision };
+    return { ...login, gifts: state.gifts, unlocked: state.unlocked === true, revision: state.revision };
   });
   if (!result) throw denied();
   return result;

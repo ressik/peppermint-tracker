@@ -117,9 +117,11 @@ firebase deploy --only functions:peppermint:qrGifts --project peppermintpals
 ```
 
 Parents share one list of up to 500 gifts. Sign out before handing a device
-to a child. Sessions last 30 minutes. Save a date and time in the displayed
-device time zone. Until then, scans stay locked. The saved time applies to
-all tags, including new ones. Use **Lock all** before adding next year's gifts.
+to a child. Sessions last 30 minutes. Choose **Unlock all** to reveal names
+and **Lock all** to hide them on subsequent scans. This setting applies to
+new gifts too and stays in effect until a parent changes it. Existing scheduled
+tags start locked when the updated function is deployed. Deploy the function
+before the updated workshop. Lock all tags before adding next year's gifts.
 Anyone with a tag link can see its recipient after unlock. Use first names.
 Locking again cannot retract names already seen.
 

@@ -197,6 +197,7 @@
   flex: 1;
   min-width: min(190px, 100%);
 }
+.gifts select,
 .gifts input {
   display: block;
   width: 100%;
@@ -336,7 +337,4 @@
     width: 1.75in;
     height: 1.75in;
   }
-}
-.workshop .schedule label {
-  min-width: min(270px, 100%);
 }
