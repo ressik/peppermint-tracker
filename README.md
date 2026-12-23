@@ -103,25 +103,28 @@ profile. Verify that a steal appears on the map and leaderboard.
 Tap the left house in the homepage winter scene ten times to open `/qrgifts`.
 A pause longer than 2.5 seconds resets the count.
 
-The workshop at `/qrgifts/admin` uses the existing `MODERATION_PASSWORD`
-secret. Anyone who knows that password can access both admin areas. Each
-requires its own sign-in. After rotating the password, redeploy both
-`moderate` and `qrGifts` to pick up the new version.
+The workshop at `/qrgifts/admin` uses verified Google sign-in for approved
+parent emails. In Firebase Authentication, enable **Google**, choose a project
+support email, and confirm that `peppermintpals.com` is an authorized domain.
+Gallery moderation still uses the `MODERATION_PASSWORD` secret.
 
-Deploy the gift function with the existing secret. The existing
-Firestore rules deny browser access to the top-level `qrGifts` and
-`qrGiftSessions` collections. Keep those rules in place.
+Deploy the updated web app first. Its password screen continues to work with
+the previous gift function. Set `QR_GIFT_PARENT_EMAILS` to the comma-separated
+parent Google addresses in `functions/.env.peppermintpals` or enter them when
+prompted by the Firebase CLI. Then deploy the updated function and reload the
+workshop to use **Continue with Google**. Keep direct browser access to the
+gift records blocked by Firestore rules.
 
 ```sh
 firebase deploy --only functions:peppermint:qrGifts --project peppermintpals
 ```
 
-Parents share one list of up to 500 gifts. Sign out before handing a device
-to a child. Sessions last 30 minutes. Choose **Unlock all** to reveal names
+Parents share the existing list of up to 500 gifts and can keep using previously
+printed tags. Google sign-in is remembered in the browser. Sign out before
+handing a device to a child. Choose **Unlock all** to reveal names
 and **Lock all** to hide them on subsequent scans. This setting applies to
 new gifts too and stays in effect until a parent changes it. Existing scheduled
-tags start locked when the updated function is deployed. Deploy the function
-before the updated workshop. Lock all tags before adding next year's gifts.
+tags with no manual unlock flag stay locked. Lock all tags before adding next year's gifts.
 Anyone with a tag link can see its recipient after unlock. Use first names.
 Locking again cannot retract names already seen.
 
@@ -138,7 +141,7 @@ including those printed from development builds. Check the tag number
 against the list before attaching it. Editing preserves the sticker and
 deleting permanently disables it.
 
-For local testing use the existing emulator setup with a dummy
-`MODERATION_PASSWORD` in `functions/.secret.local`. Replace the production origin
+For local testing use the existing emulator setup with test parent emails in
+`QR_GIFT_PARENT_EMAILS` in `functions/.env.local`. Replace the production origin
 in the generated link with the local origin when testing. Run the server
 tests with `node --test functions/*.test.js`.

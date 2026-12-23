@@ -1,14 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getFirestore } from 'firebase-admin/firestore';
-import { moderate, qrGifts } from './index.js';
+import { qrGifts } from './index.js';
 
-const password = 'test-only-parent-password';
-const run = (data, uid) => qrGifts.run({ data, auth: uid ? { uid } : undefined });
+const parent = (email) => ({
+  uid: email,
+  token: { email, email_verified: true, firebase: { sign_in_provider: 'google.com' } },
+});
+const first = parent('first@example.com');
+const second = parent('second@example.com');
+const run = (data, auth) => qrGifts.run({ data, auth });
 const denied = { code: 'permission-denied' };
 
 function setup(t, household) {
-  process.env.MODERATION_PASSWORD = password;
+  const previous = process.env.QR_GIFT_PARENT_EMAILS;
+  process.env.QR_GIFT_PARENT_EMAILS = 'first@example.com, Second@example.com';
+  t.after(() => {
+    if (previous === undefined) delete process.env.QR_GIFT_PARENT_EMAILS;
+    else process.env.QR_GIFT_PARENT_EMAILS = previous;
+  });
   const db = getFirestore();
   const docs = new Map();
   if (household) docs.set('qrGifts/household', household);
@@ -30,13 +40,12 @@ function setup(t, household) {
 
 test('Anonymous scans only reveal the current recipient while manually unlocked', async (t) => {
   const clock = setup(t);
-  const { token } = await run({ action: 'login', password }, 'parent');
-  const change = (action, revision, fields) => run({ action, revision, token, ...fields }, 'parent');
+  const change = (action, revision, fields) => run({ action, revision, ...fields }, first);
   const gift = { recipient: 'Macy', description: 'Private details' };
   const {
-    gifts: [first],
+    gifts: [printed],
   } = await change('add', 0, gift);
-  const { code } = first;
+  const { code } = printed;
   assert.match(code, /^[0-9a-f]{32}$/);
   const scan = () => run({ action: 'scan', code });
   assert.deepEqual(await scan(), { status: 'locked' });
@@ -56,41 +65,43 @@ test('Anonymous scans only reveal the current recipient while manually unlocked'
   assert.deepEqual(await scan(), { status: 'missing' });
 });
 
-test('Parent access requires a password, matching session, and unexpired token', async (t) => {
-  const clock = setup(t);
-  const login = () => run({ action: 'login', password }, 'parent');
-  await assert.rejects(run({ action: 'list' }), denied);
-  await assert.rejects(run({ action: 'list' }, 'parent'), denied);
-  for (let i = 0; i < 5; i++)
-    await assert.rejects(run({ action: 'login', password: 'wrong' }, 'child'), denied);
-  await assert.rejects(login(), { code: 'resource-exhausted' });
-  clock(160001);
-  const { token } = await login();
-  await assert.rejects(run({ action: 'list', token }, 'child'), denied);
-  await run({ action: 'logout', token }, 'parent');
-  await assert.rejects(run({ action: 'list', token }, 'parent'), denied);
-  const next = await login();
-  clock(160001 + next.duration);
-  await assert.rejects(run({ action: 'delete', token: next.token }, 'parent'), denied);
+test('Workshop access requires an approved, verified Google account', async (t) => {
+  setup(t);
+  const list = (auth) => run({ action: 'list' }, auth);
+  assert.deepEqual(await run({ action: 'authMode' }), { google: true });
+  await assert.rejects(list(), denied);
+  await assert.rejects(list(parent('other@example.com')), denied);
+  await assert.rejects(list({ ...first, token: { ...first.token, email_verified: false } }), denied);
+  await assert.rejects(list({
+    ...first,
+    token: { ...first.token, firebase: { sign_in_provider: 'password' } },
+  }), denied);
+  await assert.rejects(run({ action: 'login', password: 'old-password' }, { uid: 'anonymous' }), denied);
+  await list(first);
+  await list(second);
 });
 
-test('The same password opens both dashboards but sessions stay separate', async (t) => {
-  setup(t);
-  const auth = { uid: 'parent' };
-  const gallery = await moderate.run({ auth, data: { action: 'unlock', password } });
-  const gifts = await run({ action: 'login', password }, auth.uid);
-  await assert.rejects(run({ action: 'list', token: gallery.token }, auth.uid), denied);
-  await assert.rejects(moderate.run({ auth, data: { action: 'lock', token: gifts.token } }), denied);
-  await run({ action: 'list', token: gifts.token }, auth.uid);
+test('Both parents can manage a previously printed tag using its original code', async (t) => {
+  const code = '1234567890abcdef1234567890abcdef';
+  const gift = { code, number: 7, recipient: 'Macy', description: 'Private details' };
+  setup(t, { gifts: [gift], next: 8, unlocked: true, revision: 12 });
+  for (const auth of [first, second]) {
+    assert.deepEqual(await run({ action: 'list' }, auth), {
+      gifts: [gift], unlocked: true, revision: 12,
+    });
+  }
+  await run({ action: 'edit', revision: 12, ...gift, recipient: 'Kayla' }, second);
+  assert.deepEqual((await run({ action: 'list' }, first)).gifts, [{ ...gift, recipient: 'Kayla' }]);
+  assert.deepEqual(await run({ action: 'scan', code }), { status: 'open', recipient: 'Kayla' });
 });
 
 test('Legacy schedules stay locked even after the old deadline', async (t) => {
   const code = 'a'.repeat(32);
   const clock = setup(t, { gifts: [{ code, recipient: 'Kim' }], revision: 1, unlockAt: 101000 });
-  const { token, unlocked } = await run({ action: 'login', password }, 'parent');
+  const { unlocked } = await run({ action: 'list' }, first);
   assert.equal(unlocked, false);
   clock(102000);
   assert.deepEqual(await run({ action: 'scan', code }), { status: 'locked' });
-  await run({ action: 'unlock', token, revision: 1 }, 'parent');
+  await run({ action: 'unlock', revision: 1 }, first);
   assert.deepEqual(await run({ action: 'scan', code }), { status: 'open', recipient: 'Kim' });
 });

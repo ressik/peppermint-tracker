@@ -1,18 +1,36 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { httpsCallable } from 'firebase/functions';
+import { getApps, initializeApp } from 'firebase/app';
+import {
+  connectAuthEmulator, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut,
+} from 'firebase/auth';
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, Share2, Printer, Gift, LockKeyhole, LockKeyholeOpen, LogOut, Pencil, Trash2, RefreshCw } from 'lucide-react';
 import { accessCommand, readAccess, type GiftAccess } from '@/lib/giftAccess';
-import { identity } from '@/lib/season';
+import { emulate, identity } from '@/lib/season';
 import { functions } from '@/lib/functions';
+import { app } from '@/lib/firebase';
 
 type Entry = { number: number; code: string; recipient: string; description: string };
 type List = GiftAccess & { revision: number; gifts: Entry[] };
 const scan = httpsCallable<{ action: 'scan'; code: string }, { status: string }>(functions, 'qrGifts');
 type Session = { token: string; duration: number };
 const call = httpsCallable<Record<string, unknown>, List & Partial<Session>>(functions, 'qrGifts');
+// A separate Firebase app preserves the tracker's anonymous identity.
+const workshopName = 'gift-workshop';
+const existingWorkshop = getApps().find(({ name }) => name === workshopName);
+const workshop = existingWorkshop ?? initializeApp(app.options, workshopName);
+const auth = getAuth(workshop);
+const workshopFunctions = getFunctions(workshop);
+if (!existingWorkshop && emulate && typeof window !== 'undefined') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFunctionsEmulator(workshopFunctions, '127.0.0.1', 5001);
+}
+const googleCall = httpsCallable<Record<string, unknown>, List & Partial<Session>>(workshopFunctions, 'qrGifts');
+const authMode = httpsCallable<{ action: 'authMode' }, { google: boolean }>(workshopFunctions, 'qrGifts');
+const googleDenied = 'This Google account does not have workshop access. Sign out and use an approved parent account.';
 const url = (gift: Entry) => 'https://peppermintpals.com/qrgifts?code=' + gift.code;
 const label = (gift: Entry) => '#' + String(gift.number).padStart(3, '0');
 
@@ -69,6 +87,9 @@ function Sticker({ gift }: { gift: Entry }) {
 
 export default function Parents() {
   const [session, setSession] = useState<Session>();
+  const [mode, setMode] = useState<'password' | 'google'>();
+  const [checkingGoogle, setCheckingGoogle] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
   const [list, setList] = useState<List>();
   const [isOpen, setIsOpen] = useState<boolean>();
   const [editing, setEditing] = useState<Entry>();
@@ -88,6 +109,72 @@ export default function Parents() {
     setPrinting([]);
     setNotice('');
   }
+
+  useEffect(() => {
+    let active = true;
+    authMode({ action: 'authMode' }).then(({ data }) => {
+      if (active && data.google === true) setMode('google');
+    }).catch((err) => {
+      if (!active) return;
+      // The previous function rejects this action before reading any gift data.
+      if (err.code === 'functions/permission-denied') setMode('password');
+      else setError('Could not reach the gift service. Reload the page to try again.');
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'google') return;
+    let version = 0;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      const current = ++version;
+      clear();
+      setError('');
+      setSignedIn(!!user);
+      setCheckingGoogle(!!user);
+      if (!user) return;
+      try {
+        const { data } = await googleCall({ action: 'list' });
+        if (current !== version) return;
+        setList(data);
+        setIsOpen(data.unlocked);
+      } catch (err) {
+        if (current !== version) return;
+        setError((err as { code?: string }).code === 'functions/permission-denied'
+          ? googleDenied
+          : 'Could not reach the gift service. Reload the page to try again.');
+      } finally {
+        if (current === version) setCheckingGoogle(false);
+      }
+    });
+    return () => {
+      version++;
+      unsubscribe();
+    };
+  }, [mode]);
+
+  async function changeGoogleSignIn() {
+    setBusy(true);
+    setError('');
+    try {
+      if (signedIn) await signOut(auth);
+      else {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      }
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'auth/popup-blocked') setError('Allow pop-ups for this site and try again.');
+      else if (code === 'auth/operation-not-allowed' || code === 'auth/unauthorized-domain')
+        setError('Google sign-in needs to be enabled for this site in Firebase.');
+      else if (code !== 'auth/popup-closed-by-user')
+        setError(signedIn ? 'Could not sign out. Try again.' : 'Could not sign in with Google. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   useEffect(() => {
     if (!session) return;
     const timer = setTimeout(() => {
@@ -107,25 +194,28 @@ export default function Parents() {
 
   async function request(action: string, fields = {}, message = '') {
     const changingAccess = action === 'lock' || action === 'unlock';
+    const user = auth.currentUser;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await identity();
-      const { data } = await call({
+      if (mode === 'password') await identity();
+      const { data } = await (mode === 'google' ? googleCall : call)({
         ...(changingAccess && list ? accessCommand(list, action) : { action }),
         ...fields,
-        token: session?.token ?? null,
+        ...(mode === 'password' ? { token: session?.token ?? null } : {}),
         revision: list?.revision ?? null,
       });
       if (action === 'logout') return;
-      if (data.token && data.duration) setSession({ token: data.token, duration: data.duration });
+      if (mode === 'password' && data.token && data.duration)
+        setSession({ token: data.token, duration: data.duration });
       const open = await readAccess(data, async () => {
         const first = data.gifts[0];
         if (!first) return 'missing';
         const result = await scan({ action: 'scan', code: first.code });
         return result.data.status;
       }).catch(() => undefined);
+      if (mode === 'google' && user !== auth.currentUser) return;
       setIsOpen(open);
       const { gifts, revision, unlocked, unlockAt } = data;
       setList({ gifts, revision, unlocked, unlockAt });
@@ -140,11 +230,13 @@ export default function Parents() {
       if (!changingAccess) setEditing(undefined);
       return true;
     } catch (err) {
+      if (mode === 'google' && user !== auth.currentUser) return;
       if (changingAccess) setIsOpen(undefined);
       const code = (err as { code?: string }).code;
       if (code === 'functions/permission-denied') {
         clear();
-        setError(action === 'login' ? 'Incorrect password.' : 'Session ended. Sign in again.');
+        setError(mode === 'google' ? googleDenied
+          : action === 'login' ? 'Incorrect password.' : 'Session ended. Sign in again.');
       } else if (code === 'functions/resource-exhausted')
         setError('Too many attempts. Wait one minute.');
       else if (code === 'functions/aborted')
@@ -178,12 +270,18 @@ export default function Parents() {
       {error || notice}
     </div>
   );
-  if (!list || !session)
+  if (!list)
     return (
       <section className="tag login">
         <small>Parents only</small>
         <h1>Gift workshop</h1>
-        <form
+        {mode === 'google' && (
+          <button disabled={busy || checkingGoogle} onClick={changeGoogleSignIn}>
+            {checkingGoogle ? 'Loading…' : signedIn ? 'Sign out' : 'Continue with Google'}
+          </button>
+        )}
+        {!mode && !error && <p role="status">Loading…</p>}
+        {mode === 'password' && <form
           onSubmit={(event) => {
             event.preventDefault();
             request('login', { password: new FormData(event.currentTarget).get('password') });
@@ -200,7 +298,7 @@ export default function Parents() {
             />
           </label>
           <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        </form>
+        </form>}
         {feedback}
       </section>
     );
@@ -220,7 +318,7 @@ export default function Parents() {
       <fieldset disabled={busy} className="workshop">
         <div className="row">
           <h1>Gift workshop</h1>
-          <button onClick={() => request('logout')}>
+          <button onClick={() => mode === 'google' ? changeGoogleSignIn() : request('logout')}>
             <LogOut />
             Sign out
           </button>
