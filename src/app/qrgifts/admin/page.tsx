@@ -4,11 +4,13 @@ import { FormEvent, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, Share2, Printer, Gift, LockKeyhole, LockKeyholeOpen, LogOut, Pencil, Trash2, RefreshCw } from 'lucide-react';
+import { accessCommand, readAccess, type GiftAccess } from '@/lib/giftAccess';
 import { identity } from '@/lib/season';
 import { functions } from '@/lib/functions';
 
 type Entry = { number: number; code: string; recipient: string; description: string };
-type List = { revision: number; gifts: Entry[]; unlocked: boolean };
+type List = GiftAccess & { revision: number; gifts: Entry[] };
+const scan = httpsCallable<{ action: 'scan'; code: string }, { status: string }>(functions, 'qrGifts');
 type Session = { token: string; duration: number };
 const call = httpsCallable<Record<string, unknown>, List & Partial<Session>>(functions, 'qrGifts');
 const url = (gift: Entry) => 'https://peppermintpals.com/qrgifts?code=' + gift.code;
@@ -68,6 +70,7 @@ function Sticker({ gift }: { gift: Entry }) {
 export default function Parents() {
   const [session, setSession] = useState<Session>();
   const [list, setList] = useState<List>();
+  const [isOpen, setIsOpen] = useState<boolean>();
   const [editing, setEditing] = useState<Entry>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -79,6 +82,7 @@ export default function Parents() {
   function clear() {
     setRecipientFilter('');
     setList(undefined);
+    setIsOpen(undefined);
     setSession(undefined);
     setEditing(undefined);
     setPrinting([]);
@@ -102,27 +106,41 @@ export default function Parents() {
   }, [printing]);
 
   async function request(action: string, fields = {}, message = '') {
+    const changingAccess = action === 'lock' || action === 'unlock';
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await identity();
       const { data } = await call({
-        action,
+        ...(changingAccess && list ? accessCommand(list, action) : { action }),
         ...fields,
         token: session?.token ?? null,
         revision: list?.revision ?? null,
       });
       if (action === 'logout') return;
       if (data.token && data.duration) setSession({ token: data.token, duration: data.duration });
-      setList({ gifts: data.gifts, revision: data.revision, unlocked: data.unlocked });
+      const open = await readAccess(data, async () => {
+        const first = data.gifts[0];
+        if (!first) return 'missing';
+        const result = await scan({ action: 'scan', code: first.code });
+        return result.data.status;
+      }).catch(() => undefined);
+      setIsOpen(open);
+      const { gifts, revision, unlocked, unlockAt } = data;
+      setList({ gifts, revision, unlocked, unlockAt });
       setRecipientFilter((current) =>
         data.gifts.some((gift) => gift.recipient === current) ? current : '',
       );
+      if (changingAccess && open !== (action === 'unlock')) {
+        setError('Could not confirm the change. Refresh the gift list and try again.');
+        return;
+      }
       setNotice(message);
-      if (action !== 'lock' && action !== 'unlock') setEditing(undefined);
+      if (!changingAccess) setEditing(undefined);
       return true;
     } catch (err) {
+      if (changingAccess) setIsOpen(undefined);
       const code = (err as { code?: string }).code;
       if (code === 'functions/permission-denied') {
         clear();
@@ -132,6 +150,7 @@ export default function Parents() {
       else if (code === 'functions/aborted')
         setError('Another parent made changes. Refresh the list before editing.');
       else if (code === 'functions/out-of-range') setError('This list holds up to 500 gifts.');
+      else if (changingAccess) setError('Could not confirm the change. Refresh the gift list and try again.');
       else if (code === 'functions/invalid-argument') setError('Check the gift details.');
       else setError('Could not reach the gift service. Check your connection and try again.');
     } finally {
@@ -209,21 +228,32 @@ export default function Parents() {
         {feedback}
         <section>
           <div className="row">
-            <h2>
-              {list.unlocked ? <LockKeyholeOpen /> : <LockKeyhole />}
-              {list.unlocked ? 'All tags unlocked' : 'All tags locked'}
+            <h2 aria-live="polite">
+              {isOpen === undefined ? (
+                'Tag status unknown'
+              ) : isOpen ? (
+                <><LockKeyholeOpen /> All tags unlocked</>
+              ) : (
+                <><LockKeyhole /> All tags locked</>
+              )}
             </h2>
+            <button type="button" onClick={() => request('lock', {}, 'All tags locked.')}>
+              Lock all
+            </button>
             <button
               type="button"
+              className="quiet"
               onClick={() => {
-                if (list.unlocked) request('lock', {}, 'All tags locked.');
-                else if (confirm('Unlock all tags? Anyone with a tag link will see who the gift is for.'))
+                if (confirm('Unlock all tags? Anyone with a tag link will see who the gift is for.'))
                   request('unlock', {}, 'All tags unlocked.');
               }}
             >
-              {list.unlocked ? 'Lock all' : 'Unlock all'}
+              Unlock all
             </button>
           </div>
+          {isOpen === false && list.unlocked === undefined && !!list.unlockAt && (
+            <p>An automatic unlock is still scheduled. Choose Lock all to cancel it.</p>
+          )}
         </section>
         <section id="editor">
           <h2>

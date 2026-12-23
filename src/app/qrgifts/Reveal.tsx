@@ -21,7 +21,7 @@ export default function Reveal({ code }: { code?: string }) {
         const { data } = await scan({ action: 'scan', code: code! });
         if (!active) return;
         setResult(data);
-        if (data.status === 'locked') timer = setTimeout(check, 60000);
+        if (data.status === 'locked' || data.status === 'open') timer = setTimeout(check, 60000);
       } catch {
         if (active) setResult({ status: 'error' });
       }
