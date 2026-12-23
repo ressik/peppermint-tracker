@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { QRCodeSVG } from 'qrcode.react';
-import { Download, Share2, Printer, Gift, Clock, LogOut } from 'lucide-react';
+import { Download, Share2, Printer, Gift, Clock, LogOut, Pencil, Trash2, RefreshCw } from 'lucide-react';
 import { identity } from '@/lib/season';
 import { functions } from '@/lib/functions';
 
@@ -280,41 +280,55 @@ export default function Parents() {
           </form>
         </section>
         <section>
-          <div className="row">
+          <div className="row tag-actions">
             <h2>Gift tags ({list.gifts.length})</h2>
-            <button className="quiet" onClick={() => request('list')}>
-              Refresh
+            <button
+              className="quiet"
+              title="Refresh gift tags"
+              aria-label="Refresh gift tags"
+              onClick={() => request('list')}
+            >
+              <RefreshCw />
             </button>
             {!!list.gifts.length && (
-              <button onClick={() => setPrinting(list.gifts)}>
+              <button title="Print all tags" aria-label="Print all tags" onClick={() => setPrinting(list.gifts)}>
                 <Printer />
-                Print all
               </button>
             )}
           </div>
-          <p>
-            {canShare && 'Tap Share QR Sticker and choose your printer app. If it isn’t listed, download the PNG and import it in the app. '}
-            {!canShare && 'Download the PNG and import it as an image in your printer app. '}
-            Keep the white border. For
-            browser printing, use 2 × 2 inch labels at actual size. Only the code and tag number appear.
-          </p>
+          <details className="print-tips">
+            <summary>Printing tips</summary>
+            <p>
+              {canShare && 'Tap the share icon and choose your printer app. If it isn’t listed, use the download icon. '}
+              Import downloaded PNGs as images and keep the white border. For browser printing, use
+              2 × 2 inch labels at actual size. Only the code and tag number appear.
+            </p>
+          </details>
           {list.gifts.map((gift) => (
             <article key={gift.code}>
-              <a
-                href={url(gift)}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={'Open tag ' + label(gift)}
-              >
+              {/* Keep the SVG available for PNG export without showing it in the list. */}
+              <div hidden>
                 <Sticker gift={gift} />
-              </a>
-              <div>
-                <h3>{gift.recipient}</h3>
+              </div>
+              <div className="gift-info">
+                <h3>
+                  <a
+                    href={url(gift)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={'Open tag ' + label(gift)}
+                  >
+                    {label(gift)}
+                  </a>{' '}
+                  {gift.recipient}
+                </h3>
                 {gift.description}
               </div>
-              <div className="row">
+              <div className="row tag-actions">
                 {canShare && (
                   <button
+                    title="Share QR sticker"
+                    aria-label={'Share QR sticker ' + label(gift)}
                     onClick={(event) => {
                       exportSticker(event.currentTarget, gift.number, true).catch((error) => {
                         if (error.name === 'AbortError') return;
@@ -324,10 +338,11 @@ export default function Parents() {
                     }}
                   >
                     <Share2 />
-                    Share QR Sticker
                   </button>
                 )}
                 <button
+                  title="Download QR sticker"
+                  aria-label={'Download QR sticker ' + label(gift)}
                   onClick={(event) => {
                     exportSticker(event.currentTarget, gift.number, false).catch(() => {
                       setNotice('');
@@ -336,29 +351,35 @@ export default function Parents() {
                   }}
                 >
                   <Download />
-                  Download QR Sticker
-                </button>
-                <button onClick={() => setPrinting([gift])}>
-                  <Printer />
-                  Print
                 </button>
                 <button
+                  title="Print"
+                  aria-label={'Print ' + label(gift)}
+                  onClick={() => setPrinting([gift])}
+                >
+                  <Printer />
+                </button>
+                <button
+                  title="Edit"
+                  aria-label={'Edit ' + label(gift)}
                   className="quiet"
                   onClick={() => {
                     setEditing(gift);
                     document.getElementById('editor')?.scrollIntoView();
                   }}
                 >
-                  Edit
+                  <Pencil />
                 </button>
                 <button
+                  title="Delete"
+                  aria-label={'Delete ' + label(gift)}
                   className="quiet"
                   onClick={() => {
                     if (confirm('Delete ' + label(gift) + '? The printed sticker will stop working.'))
                       request('delete', { code: gift.code }, 'Gift deleted.');
                   }}
                 >
-                  Delete
+                  <Trash2 />
                 </button>
               </div>
             </article>
