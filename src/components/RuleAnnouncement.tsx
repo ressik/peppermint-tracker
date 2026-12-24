@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameEnded } from '@/lib/useGameEnded';
 import { useEffect, useRef } from 'react';
 import { hadSessionOnArrival, season } from '@/lib/season';
 
@@ -16,9 +17,11 @@ function markSeen() {
 }
 
 export default function RuleAnnouncement() {
+  const ended = useGameEnded();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    if (ended) return;
     let active = true;
     hadSessionOnArrival().then((returning) => {
       if (!active) return;
@@ -43,7 +46,9 @@ export default function RuleAnnouncement() {
       active = false;
       window.removeEventListener('storage', syncDismissal);
     };
-  }, []);
+  }, [ended]);
+
+  if (ended) return null;
 
   return (
     <dialog ref={dialog} onClose={markSeen} aria-labelledby="rule-title"

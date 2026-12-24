@@ -11,12 +11,12 @@ const root = 'seasons/2026/';
 const denied = { code: 'permission-denied' };
 const password = 'test-only-secret-value';
 
-function setup(t) {
+function setup(t, photo = { isSteal: false }) {
   process.env.MODERATION_PASSWORD = password;
   let state;
   const writes = [];
   const tx = {
-    get: async () => ({ data: () => state, exists: true, get: () => 'author' }),
+    get: async ref => ({ data: () => ref.path.startsWith(root + 'photos/') ? photo : state, exists: true, get: () => 'author' }),
     set: (_, value, options) => { state = options?.merge ? { ...state, ...value } : value; },
     update: (ref, fields) => writes.push([ref.path, fields]),
     delete: ref => {
@@ -119,6 +119,7 @@ test('Photo cleanup removes both sizes, reactions and comments. Comment cleanup 
 });
 
 test('Admin edits caption, type and location and clears coordinates for fun posts', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-23T12:00:00Z'));
   const writes = setup(t);
   const { token } = await unlock();
   const location = { isSteal: true, address: '1 Test St, West Jordan, UT 84081',
@@ -176,4 +177,24 @@ test('Caption-only edits preserve location and require an active admin session',
     [path, { caption: 'a'.repeat(2000) }],
     [path, { caption: '' }],
   ]);
+});
+
+test('The cutoff blocks new steals but preserves captions and existing steal corrections', async t => {
+  const cutoff = Date.parse('2026-12-24T17:00:00Z');
+  let now = cutoff - 1;
+  t.mock.method(Date, 'now', () => now);
+  const photo = { isSteal: false };
+  const writes = setup(t, photo);
+  const { token } = await unlock();
+  const edit = changes => moderate.run({ auth, data: { action: 'edit', token, id, ...changes } });
+  const steal = { isSteal: true, address: '1 Test St', latitude: 40, longitude: -112 };
+  await edit(steal);
+  now = cutoff;
+  await assert.rejects(edit(steal), { code: 'failed-precondition' });
+  now++;
+  await assert.rejects(edit({ ...steal, caption: 'Late' }), { code: 'failed-precondition' });
+  await edit({ caption: 'Fun' });
+  photo.isSteal = true;
+  await edit(steal);
+  assert.deepEqual(writes.map(([, fields]) => fields), [steal, { caption: 'Fun' }, steal]);
 });

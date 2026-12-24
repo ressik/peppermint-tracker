@@ -1,5 +1,7 @@
 'use client';
 
+import { useGameEnded } from '@/lib/useGameEnded';
+import { gameEnded } from '../../functions/gameTime.js';
 import dynamic from 'next/dynamic';
 import type { savePhoto } from '@/lib/photos';
 import { lookupAddress, postLocation, streetAddress } from '@/lib/postLocation';
@@ -31,6 +33,7 @@ interface UploadModalProps {
 }
 
 export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
+  const ended = useGameEnded();
   const [uploaderName, setUploaderName] = useState(() => savedValue(familyNameKey));
   const [caption, setCaption] = useState('');
   const [isSteal, setIsSteal] = useState(false);
@@ -69,6 +72,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isUploading || (!file && !videoUrl.trim()) || !uploaderName.trim()) return;
+    if (isSteal && gameEnded()) return;
     if (isSteal && !address.trim()) {
       alert('Please enter your address for steal tracking');
       return;
@@ -103,6 +107,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
       }
       onClose();
     } catch (error) {
+      if (isSteal && gameEnded()) return;
       if (isSteal && !review) {
         setLookupError(error instanceof Error ? error.message : 'Check the street address and try again.');
       } else {
@@ -128,7 +133,7 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
       >
         <div className="flex items-center justify-between mb-6">
           <h2 tabIndex={-1} id="upload-title" className="text-xl font-light text-white">
-            {review ? 'Is this the right address?' : 'Create post'}
+            {ended ? 'Fun post' : review ? 'Is this the right address?' : 'Create post'}
           </h2>
           <button
             onClick={isUploading ? undefined : onClose}
@@ -140,7 +145,17 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
           </button>
         </div>
 
-        {review ? (
+        {ended && isSteal ? (
+          <div className="space-y-4">
+            <p role="status">{isUploading ? 'Finishing your request…' :
+              'Steals are closed. You can still share your draft as a fun post without the address.'}</p>
+            <button type="button" disabled={isUploading}
+              onClick={() => { setReview(null); setIsSteal(false); setLookupError(''); }}
+              className="w-full rounded-xl bg-[#ff7976] py-3 font-semibold text-slate-950 disabled:opacity-50">
+              Continue as a fun post
+            </button>
+          </div>
+        ) : review ? (
           <form key="review" onSubmit={handleSubmit} className="space-y-4 text-sm text-white">
             <div className="space-y-1 break-words">
               <p className="text-white/70">You entered</p>
@@ -176,8 +191,10 @@ export default function UploadModal({ onClose, onUpload }: UploadModalProps) {
           </form>
         ) : (
           <form key="create" onSubmit={handleSubmit} className="space-y-4">
-            <PostFields isSteal={isSteal} setIsSteal={setIsSteal} address={address}
-              setAddress={value => { setAddress(value); setLookupError(''); }} disabled={isUploading} />
+            {ended ? (
+              <p className="text-sm text-white/80">Steals are closed. Fun posts won’t change the map or leaderboard.</p>
+            ) : <PostFields isSteal={isSteal} setIsSteal={setIsSteal} address={address}
+              setAddress={value => { setAddress(value); setLookupError(''); }} disabled={isUploading} />}
             {isSteal && lookupError && <p role="alert" className="text-sm text-red-200">{lookupError}</p>}
 
             {/* File Upload */}

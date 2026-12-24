@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useTenTaps } from '@/components/useTenTaps';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
+import { useGameEnded } from '@/lib/useGameEnded';
+import GameCountdown from '@/components/GameCountdown';
 import PhotoGallery from '@/components/PhotoGallery';
 import UploadModal from '@/components/UploadModal';
 import { Camera, MapPinned, Snowflake, Images, LayoutGrid, Rows2, Plus } from 'lucide-react';
@@ -28,6 +30,7 @@ function readLayout() {
 const subscribe = () => () => {};
 
 export default function Home() {
+  const ended = useGameEnded();
   const router = useRouter();
   const tapHouse = useTenTaps(() => router.push('/qrgifts'));
   const [adminToken, setAdminToken] = useState<string | null>(null);
@@ -58,6 +61,7 @@ export default function Home() {
 
   return (
     <>
+      <GameCountdown />
       <section className="winter">
         <button type="button" className="gift-house" aria-label="Left house" onClick={tapHouse} />
         <MoonAdmin token={adminToken} setToken={setAdminToken} />
@@ -72,12 +76,14 @@ export default function Home() {
               <em>the Penguin</em>
             </h1>
             <p className="intro">
-              Follow Peppermint around the neighborhood. Share a photo, a video, or log your latest steal!
+              {ended
+                ? 'Steals are closed. Share a favorite photo or video from the heist!'
+                : 'Follow Peppermint around the neighborhood. Share a photo, a video, or log your latest steal!'}
             </p>
             <div className="actions">
               <button className="primary" onClick={openUpload}>
                 <Camera size={19} />
-                Create post
+                {ended ? 'Share fun post' : 'Create post'}
               </button>
               <Link href="/map">
                 <MapPinned size={19} />

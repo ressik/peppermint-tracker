@@ -5,6 +5,8 @@ import { getStorage } from 'firebase-admin/storage';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 
+import { gameEnded } from './gameTime.js';
+
 const season = 'seasons/2026';
 const denied = () => new HttpsError('permission-denied', 'Owner sign-in required.');
 
@@ -70,7 +72,11 @@ export const moderate = onCall({ maxInstances: 2, secrets: [password] }, async (
           : { isSteal, address: '', latitude: null, longitude: null });
       }
       const target = db.doc(season + '/photos/' + id);
-      if (!(await tx.get(target)).exists) throw new HttpsError('not-found', 'Post removed.');
+      const post = await tx.get(target);
+      if (!post.exists) throw new HttpsError('not-found', 'Post removed.');
+      if (changes.isSteal && !post.data().isSteal && gameEnded()) {
+        throw new HttpsError('failed-precondition', 'The heist has ended. Fun posts cannot become steals.');
+      }
       tx.update(target, changes);
       return true;
     }

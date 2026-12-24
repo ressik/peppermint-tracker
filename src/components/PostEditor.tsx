@@ -1,3 +1,4 @@
+import { useGameEnded } from '@/lib/useGameEnded';
 import { useState } from 'react';
 import { moderate } from '@/lib/moderation';
 import { missingStreet, postLocation, streetAddress, suggestFromPin } from '@/lib/postLocation';
@@ -17,7 +18,9 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
-  const [isSteal, setIsSteal] = useState(false);
+  const funOnly = useGameEnded() && !photo.isSteal;
+  const [selectedSteal, setIsSteal] = useState(false);
+  const isSteal = !funOnly && selectedSteal;
   const [address, setAddress] = useState('');
   const [caption, setCaption] = useState('');
   const originalCaption = photo.caption ?? '';
@@ -82,7 +85,7 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
           setError('The server does not support this edit yet. Deploy the updated Firebase moderate function.');
         } else if (code === 'functions/not-found') {
           setError('Post or editing service unavailable. Refresh to check the post.');
-        } else if (message && (!code || code === 'functions/invalid-argument')) {
+        } else if (message && (!code || code === 'functions/invalid-argument' || code === 'functions/failed-precondition')) {
           setError(message);
         } else {
           setError(`Save could not be verified (${code ?? 'unknown error'}). Check your connection and refresh the post.`);
@@ -128,9 +131,11 @@ export default function PostEditor({ photo, token, deleting, onDelete, onExpired
           className="mt-1 block w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-base text-white focus:border-[#ffd700]"
         />
       </label>
-      <PostFields editing isSteal={isSteal} setIsSteal={setIsSteal}
+      {funOnly ? (
+        <p className="text-sm text-white/80">Steals are closed. This will remain a fun post.</p>
+      ) : <PostFields editing isSteal={isSteal} setIsSteal={setIsSteal}
         address={address} setAddress={value => { setAddress(value); setLookupNote(''); }}
-        disabled={saving || lookingUp} />
+        disabled={saving || lookingUp} />}
       {isSteal && missingStreet(address) && (
         <div className="space-y-2 text-sm text-amber-200">
           <p>The street name is missing. You can still edit the caption without changing the address.</p>

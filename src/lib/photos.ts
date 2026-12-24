@@ -1,3 +1,4 @@
+import { gameEnded } from '../../functions/gameTime.js';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, deleteObject } from 'firebase/storage';
 import { identity, records, season, storage } from './season';
@@ -44,6 +45,10 @@ export async function savePhoto(
     longitude: number | null;
   },
 ) {
+  function checkDeadline() {
+    if (data.isSteal && gameEnded()) throw new Error('The heist has ended. Steals are closed.');
+  }
+  checkDeadline();
   if (data.videoUrl && !/^https?:\/\//i.test(data.videoUrl))
     throw new Error('Use an HTTP or HTTPS video link.');
   const uid = await identity();
@@ -68,6 +73,7 @@ export async function savePhoto(
         image.close();
       }
     }
+    checkDeadline();
     await setDoc(target, { ...data, uid, hasImage: !!file, createdAt: serverTimestamp() });
   } catch (error) {
     await Promise.allSettled(uploaded.map((path) => deleteObject(path)));

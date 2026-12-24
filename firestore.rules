@@ -16,7 +16,10 @@ service cloud.firestore {
           && d.videoUrl is string && d.videoUrl.size() <= 2048
           && (d.videoUrl == '' || d.videoUrl.matches('https?://.+'))
           && d.hasImage is bool && (d.hasImage || d.videoUrl != '')
-          && d.isSteal is bool && d.address is string && d.address.size() <= 300
+          && d.isSteal is bool
+          // Dec 24 at 10 AM MST. Use server time even for queued writes.
+          && (!d.isSteal || request.time < timestamp.date(2026, 12, 24) + duration.value(17, 'h'))
+          && d.address is string && d.address.size() <= 300
           && ((!d.isSteal && d.address == '' && d.latitude == null && d.longitude == null)
             || (d.isSteal && d.address != '' && d.latitude is number && d.longitude is number
               && d.latitude >= -90 && d.latitude <= 90 && d.longitude >= -180 && d.longitude <= 180));
